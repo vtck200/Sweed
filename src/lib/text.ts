@@ -34,6 +34,7 @@ export function buildSearchText(p: {
   nameAr: string;
   nameEn?: string | null;
   brand?: string | null;
+  extra?: string | null; // descriptions: fitment years etc.
 }): string {
   const parts = [
     normalizeOem(p.oemNumber),
@@ -42,6 +43,7 @@ export function buildSearchText(p: {
     p.nameAr,
     p.nameEn ?? "",
     p.brand ?? "",
+    (p.extra ?? "").slice(0, 600),
   ];
   return normalizeSearch(parts.filter(Boolean).join(" "));
 }

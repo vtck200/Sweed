@@ -38,13 +38,15 @@ export async function searchProducts(params: SearchParams) {
   const where: Prisma.ProductWhereInput = { active: true };
   const and: Prisma.ProductWhereInput[] = [];
 
-  const oem = normalizeOem(q);
+  // Treat the query as a part number only when it looks like one (Latin letters/digits/dashes, has a digit).
+  const looksLikeOem = /^[A-Za-z0-9\u0660-\u0669\-\s./]+$/.test(q) && /[0-9\u0660-\u0669]/.test(q);
+  const oem = looksLikeOem ? normalizeOem(q) : "";
   if (q) {
     const words = normalizeSearch(q).split(" ").filter(Boolean).slice(0, 6);
     // Every word must appear (name, brand, or part number); the part number may be typed with or without dashes.
     const wordConds = words.map((w) => ({ searchText: { contains: escapeLike(w) } }));
     const or: Prisma.ProductWhereInput[] = [{ AND: wordConds }];
-    if (oem.length >= 3) or.push({ searchText: { contains: escapeLike(oem.toLowerCase()) } });
+    if (oem.length >= 5) or.push({ searchText: { contains: escapeLike(oem.toLowerCase()) } });
     and.push({ OR: or });
   }
   if (params.category) and.push({ category: { slug: params.category } });
@@ -60,7 +62,7 @@ export async function searchProducts(params: SearchParams) {
         : [{ createdAt: "desc" }];
 
   // Exact part-number matches always come first when sorting by relevance.
-  const useExact = !!q && oem.length >= 3 && (!params.sort || params.sort === "relevance");
+  const useExact = !!q && oem.length >= 5 && (!params.sort || params.sort === "relevance");
   const offset = (page - 1) * PAGE_SIZE;
   const exactWhere: Prisma.ProductWhereInput = { ...where, oemNormalized: oem };
   const [total, exactCount] = await Promise.all([

@@ -123,3 +123,21 @@ describe("column auto-mapping", () => {
     expect(m.nameEn).toBeUndefined();
   });
 });
+
+describe("selling price column", () => {
+  it("keeps an optional fixed selling price", () => {
+    const r = cleanRow({ row: 2, oemNumber: "15400-PLM-A02", nameAr: "فلتر زيت", cost: "18", sellPrice: "26" });
+    expect(r.ok && r.row.sellPrice).toBe(26);
+    const n = cleanRow({ row: 3, oemNumber: "15400-PLM-A02", nameAr: "فلتر زيت", cost: "18" });
+    expect(n.ok && n.row.sellPrice).toBeNull();
+    expect(cleanRow({ row: 4, oemNumber: "X", nameAr: "x", cost: 5, sellPrice: "-3" }).ok).toBe(false);
+  });
+  it("puts fitment years from the description into search text", () => {
+    const r = cleanRow({ row: 2, oemNumber: "A1", nameAr: "فلتر هواء", cost: 5, descriptionAr: "متوافق مع: 2013، 2014، 2015" });
+    expect(r.ok && r.row.searchText).toContain("2015");
+  });
+  it("maps cost and selling price headers separately", () => {
+    const m = autoMap(["رقم القطعة", "اسم القطعة", "سعر التكلفة", "سعر البيع"], [["1", "فلتر", "10", "15"]]);
+    expect(m).toMatchObject({ oemNumber: 0, nameAr: 1, cost: 2, sellPrice: 3 });
+  });
+});

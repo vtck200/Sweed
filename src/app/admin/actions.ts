@@ -83,7 +83,14 @@ export async function saveProduct(_: State, fd: FormData): Promise<State> {
     price,
     stock,
     active: fd.get("active") === "on",
-    searchText: buildSearchText({ oemNumber, supplierSku, nameAr, nameEn, brand }),
+    searchText: buildSearchText({
+      oemNumber,
+      supplierSku,
+      nameAr,
+      nameEn,
+      brand,
+      extra: [str(fd, "descriptionAr", 5000), str(fd, "descriptionEn", 5000)].filter(Boolean).join(" "),
+    }),
   };
 
   const clash = await prisma.product.findFirst({
@@ -261,7 +268,7 @@ export async function saveSettings(_: State, fd: FormData): Promise<State> {
 async function prismaReprice(markup: number, costIncludesVat: boolean, roundPrices: boolean, vatPercent: number) {
   const { priceSqlExpression } = await import("@/lib/pricing");
   return prisma.$executeRawUnsafe(
-    `UPDATE "Product" SET "price" = ${priceSqlExpression('"cost"', { markupPercent: markup, costIncludesVat, roundPrices, vatPercent })}, "updatedAt" = now()`,
+    `UPDATE "Product" SET "price" = ${priceSqlExpression('"cost"', { markupPercent: markup, costIncludesVat, roundPrices, vatPercent })}, "updatedAt" = now() WHERE "cost" > 0`,
   );
 }
 

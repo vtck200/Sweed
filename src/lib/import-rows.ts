@@ -11,6 +11,7 @@ export type MappedRow = {
   brand?: unknown;
   category?: unknown;
   cost?: unknown;
+  sellPrice?: unknown; // optional fixed selling price (VAT inclusive)
   stock?: unknown;
   descriptionAr?: unknown;
   descriptionEn?: unknown;
@@ -26,6 +27,7 @@ export type CleanRow = {
   brand: string | null;
   category: string | null;
   cost: number;
+  sellPrice: number | null;
   stock: number | null;
   descriptionAr: string | null;
   descriptionEn: string | null;
@@ -63,6 +65,10 @@ export function cleanRow(r: MappedRow): { ok: true; row: CleanRow } | { ok: fals
   const stock = stockNum === null ? null : Math.max(0, Math.floor(stockNum));
   const supplierSku = cleanString(r.supplierSku).slice(0, 120) || oemNumber;
   const brand = cleanString(r.brand).slice(0, 80) || null;
+  const sell = parseNumber(r.sellPrice);
+  if (sell !== null && (sell <= 0 || sell > 10_000_000)) return { ok: false, error: { row: r.row, message: "سعر البيع غير صالح" } };
+  const descriptionAr = cleanString(r.descriptionAr).slice(0, 5000) || null;
+  const descriptionEn = cleanString(r.descriptionEn).slice(0, 5000) || null;
   const imageRaw = cleanString(r.imageUrl);
   const imageUrl = /^https?:\/\/\S+$/i.test(imageRaw) ? imageRaw.slice(0, 1000) : null;
 
@@ -77,11 +83,19 @@ export function cleanRow(r: MappedRow): { ok: true; row: CleanRow } | { ok: fals
       brand,
       category: cleanString(r.category).slice(0, 80) || null,
       cost: Math.round(cost * 100) / 100,
+      sellPrice: sell === null ? null : Math.round(sell * 100) / 100,
       stock,
-      descriptionAr: cleanString(r.descriptionAr).slice(0, 5000) || null,
-      descriptionEn: cleanString(r.descriptionEn).slice(0, 5000) || null,
+      descriptionAr,
+      descriptionEn,
       imageUrl,
-      searchText: buildSearchText({ oemNumber, supplierSku, nameAr, nameEn, brand }),
+      searchText: buildSearchText({
+        oemNumber,
+        supplierSku,
+        nameAr,
+        nameEn,
+        brand,
+        extra: [descriptionAr, descriptionEn].filter(Boolean).join(" "),
+      }),
     },
   };
 }

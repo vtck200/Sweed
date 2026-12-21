@@ -68,6 +68,7 @@ export async function importChunk(supplierId: string, rows: MappedRow[], jobId: 
     descAr: clean.map((r) => r.descriptionAr),
     descEn: clean.map((r) => r.descriptionEn),
     search: clean.map((r) => r.searchText),
+    sell: clean.map((r) => (r.sellPrice === null ? null : r.sellPrice.toFixed(2))),
   };
 
   const price = priceSqlExpression("d.cost", settings);
@@ -75,12 +76,12 @@ export async function importChunk(supplierId: string, rows: MappedRow[], jobId: 
     WITH d AS (
       SELECT * FROM unnest(
         $2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::text[], $8::text[],
-        $9::text[], $10::numeric[], $11::int[], $12::text[], $13::text[], $14::text[]
-      ) AS t(id, sku, oem, oemn, name_ar, name_en, brand, cat, cost, stock, desc_ar, desc_en, search)
+        $9::text[], $10::numeric[], $11::int[], $12::text[], $13::text[], $14::text[], $16::numeric[]
+      ) AS t(id, sku, oem, oemn, name_ar, name_en, brand, cat, cost, stock, desc_ar, desc_en, search, sell)
     )
     INSERT INTO "Product" ("id","supplierId","supplierSku","oemNumber","oemNormalized","nameAr","nameEn","brand",
       "categoryId","cost","price","stock","descriptionAr","descriptionEn","searchText","lastImportId","active","createdAt","updatedAt")
-    SELECT d.id, $1, d.sku, d.oem, d.oemn, d.name_ar, d.name_en, d.brand, d.cat, d.cost, ${price}, d.stock,
+    SELECT d.id, $1, d.sku, d.oem, d.oemn, d.name_ar, d.name_en, d.brand, d.cat, d.cost, COALESCE(d.sell, ${price}), d.stock,
       d.desc_ar, d.desc_en, d.search, $15, true, now(), now()
     FROM d
     ON CONFLICT ("supplierId","supplierSku") DO UPDATE SET
@@ -117,6 +118,7 @@ export async function importChunk(supplierId: string, rows: MappedRow[], jobId: 
     cols.descEn,
     cols.search,
     jobId,
+    cols.sell,
   );
 
   // Attach image URLs to products that have no image yet.
@@ -175,6 +177,6 @@ export async function deactivateMissing(supplierId: string, jobId: string) {
 export async function repriceAll() {
   const settings = await getSettings();
   return prisma.$executeRawUnsafe(
-    `UPDATE "Product" SET "price" = ${priceSqlExpression('"cost"', settings)}, "updatedAt" = now()`,
+    `UPDATE "Product" SET "price" = ${priceSqlExpression('"cost"', settings)}, "updatedAt" = now() WHERE "cost" > 0`,
   );
 }
