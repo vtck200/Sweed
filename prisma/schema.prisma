@@ -1,0 +1,239 @@
+// Sweed — منصة قطع غيار بنظام الدروب شيبنق
+// After editing this file run: npx prisma migrate dev --name <change>
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT // بانتظار الدفع الإلكتروني
+  AWAITING_TRANSFER // تحويل بنكي: بانتظار إيصال العميل
+  TRANSFER_SUBMITTED // تم رفع الإيصال: بانتظار مراجعة الإدارة
+  PAID // مدفوع: جاهز للطلب من المورد
+  PROCESSING // تم الطلب من المورد
+  SHIPPED // تم الشحن
+  DELIVERED // تم التسليم
+  CANCELLED // ملغي
+}
+
+enum PaymentMethod {
+  MOYASAR
+  BANK_TRANSFER
+}
+
+enum SupplierItemStatus {
+  PENDING
+  ORDERED
+  SHIPPED
+}
+
+model Category {
+  id        String    @id @default(cuid())
+  slug      String    @unique
+  nameAr    String
+  nameEn    String
+  sortOrder Int       @default(0)
+  products  Product[]
+  createdAt DateTime  @default(now())
+}
+
+model Supplier {
+  id          String      @id @default(cuid())
+  name        String      @unique
+  contactName String?
+  phone       String?
+  email       String?
+  notes       String?
+  active      Boolean     @default(true)
+  products    Product[]
+  orderItems  OrderItem[]
+  createdAt   DateTime    @default(now())
+}
+
+model Product {
+  id            String         @id @default(cuid())
+  supplierId    String
+  supplier      Supplier       @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  supplierSku   String
+  oemNumber     String
+  oemNormalized String
+  nameAr        String
+  nameEn        String?
+  descriptionAr String?
+  descriptionEn String?
+  brand         String?
+  categoryId    String?
+  category      Category?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  cost          Decimal        @db.Decimal(12, 2)
+  price         Decimal        @db.Decimal(12, 2)
+  stock         Int?
+  active        Boolean        @default(true)
+  searchText    String
+  lastImportId  String? // last ImportJob that included this product
+  images        ProductImage[]
+  orderItems    OrderItem[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@unique([supplierId, supplierSku])
+  @@index([oemNormalized])
+  @@index([categoryId])
+  @@index([active, createdAt])
+  @@index([searchText(ops: raw("gin_trgm_ops"))], type: Gin)
+}
+
+model ProductImage {
+  id        String  @id @default(cuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  url       String
+  sortOrder Int     @default(0)
+
+  @@index([productId])
+}
+
+model Customer {
+  id        String   @id @default(cuid())
+  phone     String   @unique
+  name      String?
+  email     String?
+  city      String?
+  district  String?
+  address   String?
+  orders    Order[]
+  createdAt DateTime @default(now())
+}
+
+model OtpCode {
+  id         String    @id @default(cuid())
+  phone      String
+  codeHash   String
+  expiresAt  DateTime
+  attempts   Int       @default(0)
+  consumedAt DateTime?
+  ip         String?
+  createdAt  DateTime  @default(now())
+
+  @@index([phone, createdAt])
+  @@index([ip, createdAt])
+}
+
+// Generic rate-limit log (admin login attempts, OTP verification by IP)
+model AuthAttempt {
+  id        String   @id @default(cuid())
+  key       String
+  createdAt DateTime @default(now())
+
+  @@index([key, createdAt])
+}
+
+model Order {
+  id                  String        @id @default(cuid())
+  number              Int           @unique @default(autoincrement())
+  customerId          String
+  customer            Customer      @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  status              OrderStatus
+  paymentMethod       PaymentMethod
+  locale              String        @default("ar")
+  subtotal            Decimal       @db.Decimal(12, 2)
+  shippingFee         Decimal       @db.Decimal(12, 2)
+  vatAmount           Decimal       @db.Decimal(12, 2)
+  total               Decimal       @db.Decimal(12, 2)
+  shipName            String
+  shipPhone           String
+  shipCity            String
+  shipDistrict        String?
+  shipAddress         String
+  shipNotes           String?
+  moyasarInvoiceId    String?       @unique
+  moyasarPaymentId    String?
+  paidAt              DateTime?
+  transferReceiptUrl  String?
+  transferSubmittedAt DateTime?
+  carrier             String?
+  trackingNumber      String?
+  adminNotes          String?
+  items               OrderItem[]
+  events              OrderEvent[]
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  @@index([status, createdAt])
+  @@index([customerId, createdAt])
+}
+
+model OrderItem {
+  id             String             @id @default(cuid())
+  orderId        String
+  order          Order              @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId      String?
+  product        Product?           @relation(fields: [productId], references: [id], onDelete: SetNull)
+  supplierId     String?
+  supplier       Supplier?          @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  nameAr         String
+  nameEn         String?
+  oemNumber      String
+  brand          String?
+  supplierSku    String
+  unitPrice      Decimal            @db.Decimal(12, 2)
+  unitCost       Decimal            @db.Decimal(12, 2)
+  quantity       Int
+  supplierStatus SupplierItemStatus @default(PENDING)
+  supplierRef    String?
+
+  @@index([orderId])
+  @@index([productId])
+  @@index([supplierId])
+}
+
+model OrderEvent {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  type      String
+  message   String?
+  actor     String
+  createdAt DateTime @default(now())
+
+  @@index([orderId, createdAt])
+}
+
+model Settings {
+  id                    Int      @id @default(1)
+  markupPercent         Decimal  @default(25) @db.Decimal(6, 2)
+  costIncludesVat       Boolean  @default(false)
+  vatPercent            Decimal  @default(15) @db.Decimal(5, 2)
+  roundPrices           Boolean  @default(true)
+  shippingFee           Decimal  @default(35) @db.Decimal(10, 2)
+  freeShippingThreshold Decimal? @db.Decimal(10, 2)
+  bankName              String?
+  bankAccountName       String?
+  bankIban              String?
+  storePhone            String?
+  storeEmail            String?
+  vatNumber             String?
+  updatedAt             DateTime @updatedAt
+}
+
+model ImportJob {
+  id            String   @id @default(cuid())
+  fileName      String
+  supplierId    String
+  supplierName  String
+  status        String
+  totalRows     Int
+  processedRows Int      @default(0)
+  created       Int      @default(0)
+  updated       Int      @default(0)
+  skipped       Int      @default(0)
+  errors        Json     @default("[]")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([createdAt])
+}

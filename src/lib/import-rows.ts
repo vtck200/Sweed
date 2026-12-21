@@ -1,0 +1,88 @@
+// Pure row cleaning for imports (no database access; unit-tested).
+import { buildSearchText, cleanString, normalizeOem, toWesternDigits } from "./text";
+
+/** Row after the admin mapped the file's columns (done in the browser). */
+export type MappedRow = {
+  row: number; // row number in the file, for error messages
+  supplierSku?: unknown;
+  oemNumber?: unknown;
+  nameAr?: unknown;
+  nameEn?: unknown;
+  brand?: unknown;
+  category?: unknown;
+  cost?: unknown;
+  stock?: unknown;
+  descriptionAr?: unknown;
+  descriptionEn?: unknown;
+  imageUrl?: unknown;
+};
+
+export type CleanRow = {
+  supplierSku: string;
+  oemNumber: string;
+  oemNormalized: string;
+  nameAr: string;
+  nameEn: string | null;
+  brand: string | null;
+  category: string | null;
+  cost: number;
+  stock: number | null;
+  descriptionAr: string | null;
+  descriptionEn: string | null;
+  imageUrl: string | null;
+  searchText: string;
+};
+
+export type RowError = { row: number; message: string };
+
+export function parseNumber(v: unknown): number | null {
+  if (v === null || v === undefined || v === "") return null;
+  if (typeof v === "number") return Number.isFinite(v) ? v : null;
+  let s = toWesternDigits(String(v)).replace(/[٬،\s]|SAR|ر\.?س|ريال/gi, "").replace("٫", ".");
+  // "1,234.50" -> "1234.50"; "1.234,50" -> "1234.50"
+  if (/^\d{1,3}(\.\d{3})+,\d+$/.test(s)) s = s.replace(/\./g, "").replace(",", ".");
+  else s = s.replace(/,/g, "");
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
+}
+
+export function cleanRow(r: MappedRow): { ok: true; row: CleanRow } | { ok: false; error: RowError } {
+  const oemNumber = cleanString(r.oemNumber).slice(0, 80);
+  const nameArRaw = cleanString(r.nameAr).slice(0, 300);
+  const nameEn = cleanString(r.nameEn).slice(0, 300) || null;
+  const nameAr = nameArRaw || nameEn || "";
+  const cost = parseNumber(r.cost);
+  const oemNormalized = normalizeOem(oemNumber);
+
+  if (!oemNormalized) return { ok: false, error: { row: r.row, message: "رقم القطعة فاضي" } };
+  if (!nameAr) return { ok: false, error: { row: r.row, message: "اسم القطعة فاضي" } };
+  if (cost === null || cost <= 0) return { ok: false, error: { row: r.row, message: "سعر التكلفة غير صالح" } };
+  if (cost > 10_000_000) return { ok: false, error: { row: r.row, message: "سعر التكلفة كبير جداً" } };
+
+  const stockNum = parseNumber(r.stock);
+  const stock = stockNum === null ? null : Math.max(0, Math.floor(stockNum));
+  const supplierSku = cleanString(r.supplierSku).slice(0, 120) || oemNumber;
+  const brand = cleanString(r.brand).slice(0, 80) || null;
+  const imageRaw = cleanString(r.imageUrl);
+  const imageUrl = /^https?:\/\/\S+$/i.test(imageRaw) ? imageRaw.slice(0, 1000) : null;
+
+  return {
+    ok: true,
+    row: {
+      supplierSku,
+      oemNumber,
+      oemNormalized,
+      nameAr,
+      nameEn,
+      brand,
+      category: cleanString(r.category).slice(0, 80) || null,
+      cost: Math.round(cost * 100) / 100,
+      stock,
+      descriptionAr: cleanString(r.descriptionAr).slice(0, 5000) || null,
+      descriptionEn: cleanString(r.descriptionEn).slice(0, 5000) || null,
+      imageUrl,
+      searchText: buildSearchText({ oemNumber, supplierSku, nameAr, nameEn, brand }),
+    },
+  };
+}
+

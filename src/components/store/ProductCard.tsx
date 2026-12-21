@@ -1,0 +1,67 @@
+import Link from "next/link";
+import type { Dict, Locale } from "@/lib/i18n";
+import { pick, t } from "@/lib/i18n";
+import { formatSar } from "@/lib/format";
+import type { ProductCardData } from "@/lib/products";
+
+export function ProductImage({ src, alt, className = "" }: { src?: string | null; alt: string; className?: string }) {
+  if (!src) {
+    return (
+      <div className={`flex items-center justify-center bg-paper text-muted ${className}`} aria-hidden>
+        <svg viewBox="0 0 48 48" className="h-12 w-12 opacity-40" fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="M24 6 39.6 15v18L24 42 8.4 33V15Z" />
+          <circle cx="24" cy="24" r="6" />
+        </svg>
+      </div>
+    );
+  }
+  // eslint-disable-next-line @next/next/no-img-element -- supplier images come from many hosts
+  return <img src={src} alt={alt} loading="lazy" className={`object-contain ${className}`} />;
+}
+
+export function ProductCard({
+  p,
+  dict,
+  locale,
+  exact = false,
+}: {
+  p: ProductCardData;
+  dict: Dict;
+  locale: Locale;
+  exact?: boolean;
+}) {
+  const name = pick(locale, p.nameAr, p.nameEn);
+  const out = p.stock !== null && p.stock <= 0;
+  return (
+    <Link
+      href={`/${locale}/p/${p.id}`}
+      className="group card flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:border-ink/25 hover:shadow-sm"
+    >
+      <div className="relative aspect-[4/3] bg-white p-3">
+        <ProductImage src={p.images[0]?.url} alt={name} className="h-full w-full" />
+        {exact && (
+          <span className="absolute start-2 top-2 rounded-md bg-ok px-2 py-0.5 text-[11px] font-semibold text-white">
+            {dict.search.exactMatch}
+          </span>
+        )}
+      </div>
+      <div className="flex flex-1 flex-col gap-1.5 border-t border-line p-3">
+        <div className="flex items-center justify-between gap-2 text-xs text-muted">
+          <span className="oem truncate">{p.oemNumber}</span>
+          {p.brand && <span className="shrink-0 font-medium text-ink-2">{p.brand}</span>}
+        </div>
+        <h3 className="line-clamp-2 text-sm font-medium leading-snug group-hover:text-signal-dark">{name}</h3>
+        <div className="mt-auto flex items-end justify-between pt-1">
+          <span className="text-base font-bold">{formatSar(Number(p.price), locale)}</span>
+          <span className={`text-xs ${out ? "text-bad" : "text-ok"}`}>
+            {out
+              ? dict.product.outOfStock
+              : p.stock !== null && p.stock <= 3
+                ? t(dict.product.lowStock, { n: p.stock })
+                : dict.product.inStock}
+          </span>
+        </div>
+      </div>
+    </Link>
+  );
+}

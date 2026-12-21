@@ -1,0 +1,144 @@
+import "server-only";
+import { Prisma } from "@/generated/prisma/client";
+import { prisma } from "./db";
+import { normalizeOem, normalizeSearch } from "./text";
+
+export const PAGE_SIZE = 24;
+
+export type SearchParams = {
+  q?: string;
+  category?: string; // slug
+  brand?: string;
+  inStock?: boolean;
+  sort?: "relevance" | "price_asc" | "price_desc" | "newest";
+  page?: number;
+};
+
+const productCard = {
+  id: true,
+  nameAr: true,
+  nameEn: true,
+  oemNumber: true,
+  oemNormalized: true,
+  brand: true,
+  price: true,
+  stock: true,
+  images: { select: { url: true }, orderBy: { sortOrder: "asc" as const }, take: 1 },
+} satisfies Prisma.ProductSelect;
+
+export type ProductCardData = Prisma.ProductGetPayload<{ select: typeof productCard }>;
+
+function escapeLike(s: string) {
+  return s.replace(/[\\%_]/g, (c) => `\\${c}`);
+}
+
+export async function searchProducts(params: SearchParams) {
+  const page = Math.max(1, params.page || 1);
+  const q = (params.q || "").trim().slice(0, 100);
+  const where: Prisma.ProductWhereInput = { active: true };
+  const and: Prisma.ProductWhereInput[] = [];
+
+  const oem = normalizeOem(q);
+  if (q) {
+    const words = normalizeSearch(q).split(" ").filter(Boolean).slice(0, 6);
+    // Every word must appear (name, brand, or part number); the part number may be typed with or without dashes.
+    const wordConds = words.map((w) => ({ searchText: { contains: escapeLike(w) } }));
+    const or: Prisma.ProductWhereInput[] = [{ AND: wordConds }];
+    if (oem.length >= 3) or.push({ searchText: { contains: escapeLike(oem.toLowerCase()) } });
+    and.push({ OR: or });
+  }
+  if (params.category) and.push({ category: { slug: params.category } });
+  if (params.brand) and.push({ brand: { equals: params.brand, mode: "insensitive" } });
+  if (params.inStock) and.push({ OR: [{ stock: null }, { stock: { gt: 0 } }] });
+  if (and.length) where.AND = and;
+
+  const orderBy: Prisma.ProductOrderByWithRelationInput[] =
+    params.sort === "price_asc"
+      ? [{ price: "asc" }]
+      : params.sort === "price_desc"
+        ? [{ price: "desc" }]
+        : [{ createdAt: "desc" }];
+
+  // Exact part-number matches always come first when sorting by relevance.
+  const useExact = !!q && oem.length >= 3 && (!params.sort || params.sort === "relevance");
+  const offset = (page - 1) * PAGE_SIZE;
+  const exactWhere: Prisma.ProductWhereInput = { ...where, oemNormalized: oem };
+  const [total, exactCount] = await Promise.all([
+    prisma.product.count({ where }),
+    useExact ? prisma.product.count({ where: exactWhere }) : Promise.resolve(0),
+  ]);
+  const exact =
+    useExact && offset < exactCount
+      ? await prisma.product.findMany({
+          where: exactWhere,
+          select: productCard,
+          orderBy: [{ price: "asc" }, { id: "asc" }],
+          skip: offset,
+          take: Math.min(PAGE_SIZE, exactCount - offset),
+        })
+      : [];
+  const rest = PAGE_SIZE - exact.length;
+  const rows =
+    rest > 0
+      ? await prisma.product.findMany({
+          where: useExact ? { AND: [where, { NOT: { oemNormalized: oem } }] } : where,
+          select: productCard,
+          orderBy: [...orderBy, { id: "asc" }],
+          skip: Math.max(0, offset - exactCount),
+          take: rest,
+        })
+      : [];
+
+  return {
+    items: [...exact, ...rows],
+    exactIds: new Set(exact.map((p) => p.id)),
+    total,
+    page,
+    pages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
+  };
+}
+
+export async function getBrands(): Promise<string[]> {
+  const rows = await prisma.product.findMany({
+    where: { active: true, brand: { not: null } },
+    distinct: ["brand"],
+    select: { brand: true },
+    orderBy: { brand: "asc" },
+    take: 200,
+  });
+  return rows.map((r) => r.brand!).filter(Boolean);
+}
+
+export async function latestProducts(take = 8) {
+  return prisma.product.findMany({
+    where: { active: true },
+    select: productCard,
+    orderBy: { createdAt: "desc" },
+    take,
+  });
+}
+
+export async function getProduct(id: string) {
+  return prisma.product.findFirst({
+    where: { id, active: true },
+    include: {
+      images: { orderBy: { sortOrder: "asc" } },
+      category: true,
+    },
+  });
+}
+
+/** Same OEM number from other suppliers/brands. */
+export async function sameOem(oemNormalized: string, excludeId: string) {
+  if (!oemNormalized) return [];
+  return prisma.product.findMany({
+    where: { active: true, oemNormalized, NOT: { id: excludeId } },
+    select: productCard,
+    orderBy: { price: "asc" },
+    take: 8,
+  });
+}
+
+export function isAvailable(stock: number | null) {
+  return stock === null || stock > 0;
+}
