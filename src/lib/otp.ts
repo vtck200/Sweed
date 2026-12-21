@@ -13,9 +13,17 @@ function hashCode(phone: string, code: string) {
   return createHmac("sha256", process.env.AUTH_SECRET || "dev").update(`${phone}:${code}`).digest("hex");
 }
 
-/** Show the code on screen only when explicitly enabled for testing. */
+/**
+ * Test mode: the login code is shown on screen instead of being sent by SMS.
+ * On automatically while no SMS provider is configured (SMS_PROVIDER=console),
+ * and switches off by itself once Taqnyat/Unifonic is set up.
+ * OTP_DEV_SHOW_CODE=true forces it on, OTP_DEV_SHOW_CODE=false forces it off.
+ */
 export function otpDevMode() {
-  return process.env.OTP_DEV_SHOW_CODE === "true" || (process.env.NODE_ENV !== "production" && smsProvider() === "console");
+  const flag = process.env.OTP_DEV_SHOW_CODE;
+  if (flag === "true") return true;
+  if (flag === "false") return false;
+  return smsProvider() === "console";
 }
 
 export type RequestOtpResult =

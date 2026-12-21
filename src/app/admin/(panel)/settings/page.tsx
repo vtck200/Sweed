@@ -17,7 +17,7 @@ export default async function SettingsPage() {
 
       <section className="card grid gap-3 p-5 text-sm sm:grid-cols-3">
         <Status ok={moyasarEnabled()} label="الدفع بالبطاقة (ميسّر)" hint={moyasarEnabled() ? (process.env.MOYASAR_SECRET_KEY?.startsWith("sk_test") ? "وضع الاختبار" : "مفعّل") : "أضف MOYASAR_SECRET_KEY"} />
-        <Status ok={sms !== "console"} label="رسائل SMS" hint={sms === "console" ? "وضع التجربة: الرمز يظهر في السجل" : sms} />
+        <Status ok={sms !== "console"} label="رسائل SMS" hint={sms === "console" ? "وضع التجربة: الرمز يظهر على الشاشة" : sms} />
         <Status ok={blob} label="تخزين الصور (Vercel Blob)" hint={blob ? "مفعّل" : "أضف BLOB_READ_WRITE_TOKEN"} />
       </section>
 

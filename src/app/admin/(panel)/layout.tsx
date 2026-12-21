@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { LogoMark } from "@/components/Logo";
 import { AdminNav } from "@/components/admin/Nav";
 import { adminLogout } from "../actions";
+import { otpDevMode } from "@/lib/otp";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +31,15 @@ export default async function PanelLayout({ children }: { children: React.ReactN
           <button className="text-sm text-white/60 hover:text-white">تسجيل الخروج</button>
         </form>
       </aside>
-      <main className="min-w-0 p-4 md:p-8">{children}</main>
+      <main className="min-w-0 p-4 md:p-8">
+        {otpDevMode() && (
+          <div className="mb-6 rounded-lg border border-bad/40 bg-bad/5 p-3 text-sm text-bad">
+            <strong>وضع التجربة مفعّل:</strong> رمز الدخول يظهر على الشاشة لأي رقم جوال بدل ما ينرسل برسالة. اربط شركة الرسائل
+            (تقنيات أو يونيفونك) قبل إطلاق المتجر للناس، والوضع يتوقف تلقائياً.
+          </div>
+        )}
+        {children}
+      </main>
     </div>
   );
 }
