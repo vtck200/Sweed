@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getDict, isLocale, pick, t } from "@/lib/i18n";
 import { prisma } from "@/lib/db";
-import { getBrands, searchProducts, type SearchParams } from "@/lib/products";
+import { getBrands, searchProducts, storeCategories, type SearchParams } from "@/lib/products";
 import { ProductCard } from "@/components/store/ProductCard";
 import { Pagination } from "@/components/store/Pagination";
 
@@ -38,10 +38,12 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
   };
   const [result, categories, brands] = await Promise.all([
     searchProducts(query),
-    prisma.category.findMany({ orderBy: [{ sortOrder: "asc" }, { nameAr: "asc" }] }),
+    storeCategories(),
     getBrands(),
   ]);
-  const currentCat = categories.find((c) => c.slug === query.category);
+  const currentCat =
+    categories.find((c) => c.slug === query.category) ??
+    (query.category ? await prisma.category.findUnique({ where: { slug: query.category } }) : null);
   const title = query.q
     ? t(dict.search.resultsFor, { q: query.q })
     : currentCat
@@ -112,7 +114,7 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
           <h1 className="text-2xl font-bold">{title}</h1>
           <span className="text-sm text-muted">
-            <span className="num">{t(dict.search.count, { n: result.total })}</span>
+            {t(dict.search.count, { n: result.total })}
           </span>
         </div>
         {result.items.length === 0 ? (

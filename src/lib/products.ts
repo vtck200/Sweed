@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "./db";
 import { normalizeOem, normalizeSearch } from "./text";
@@ -59,7 +60,7 @@ export async function searchProducts(params: SearchParams) {
       ? [{ price: "asc" }]
       : params.sort === "price_desc"
         ? [{ price: "desc" }]
-        : [{ createdAt: "desc" }];
+        : [{ createdAt: "desc" }, { nameAr: "asc" }]; // same import batch: keep similar parts together
 
   // Exact part-number matches always come first when sorting by relevance.
   const useExact = !!q && oem.length >= 5 && (!params.sort || params.sort === "relevance");
@@ -100,6 +101,15 @@ export async function searchProducts(params: SearchParams) {
   };
 }
 
+/** Categories shown to customers: only those with at least one active product. */
+export const storeCategories = cache(async () =>
+  prisma.category.findMany({
+    where: { products: { some: { active: true } } },
+    orderBy: [{ sortOrder: "asc" }, { nameAr: "asc" }],
+    include: { _count: { select: { products: { where: { active: true } } } } },
+  }),
+);
+
 export async function getBrands(): Promise<string[]> {
   const rows = await prisma.product.findMany({
     where: { active: true, brand: { not: null } },
@@ -115,7 +125,7 @@ export async function latestProducts(take = 8) {
   return prisma.product.findMany({
     where: { active: true },
     select: productCard,
-    orderBy: { createdAt: "desc" },
+    orderBy: [{ createdAt: "desc" }, { id: "asc" }],
     take,
   });
 }

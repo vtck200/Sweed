@@ -12,7 +12,7 @@ import {
 import { clientIp, isLimited, recordAttempt } from "@/lib/rate-limit";
 import { getSettings } from "@/lib/settings";
 import { computePrice } from "@/lib/pricing";
-import { buildSearchText, cleanString, normalizeOem, slugify } from "@/lib/text";
+import { buildSearchText, cleanMultiline, cleanString, normalizeOem, slugify } from "@/lib/text";
 import { repriceAll } from "@/lib/import";
 import { allowedType, deleteFile, MAX_UPLOAD_BYTES, saveFile } from "@/lib/storage";
 import { parseNumber } from "@/lib/import";
@@ -53,6 +53,8 @@ export async function saveProduct(_: State, fd: FormData): Promise<State> {
   const oemNumber = str(fd, "oemNumber", 80);
   const nameAr = str(fd, "nameAr", 300);
   const cost = parseNumber(fd.get("cost"));
+  const descriptionAr = cleanMultiline(fd.get("descriptionAr")).slice(0, 5000) || null;
+  const descriptionEn = cleanMultiline(fd.get("descriptionEn")).slice(0, 5000) || null;
   const stockRaw = str(fd, "stock", 10);
   const stock = stockRaw === "" ? null : Math.max(0, Math.floor(parseNumber(stockRaw) ?? 0));
 
@@ -76,8 +78,8 @@ export async function saveProduct(_: State, fd: FormData): Promise<State> {
     nameAr,
     nameEn,
     brand,
-    descriptionAr: opt(fd, "descriptionAr", 5000),
-    descriptionEn: opt(fd, "descriptionEn", 5000),
+    descriptionAr,
+    descriptionEn,
     categoryId: str(fd, "categoryId", 40) || null,
     cost: Math.round(cost * 100) / 100,
     price,
@@ -89,7 +91,8 @@ export async function saveProduct(_: State, fd: FormData): Promise<State> {
       nameAr,
       nameEn,
       brand,
-      extra: [str(fd, "descriptionAr", 5000), str(fd, "descriptionEn", 5000)].filter(Boolean).join(" "),
+      descriptionAr,
+      descriptionEn,
     }),
   };
 

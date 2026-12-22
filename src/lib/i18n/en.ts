@@ -19,7 +19,7 @@ export const en: Dict = {
     policies: "Shipping & returns",
   },
   search: {
-    placeholder: "Part number (OEM) or name… e.g. 04152-YZZA1",
+    placeholder: "Part number (OEM) or name… e.g. 15400-PLM-A02",
     button: "Search",
     resultsFor: "Results for “{q}”",
     allProducts: "All parts",
@@ -68,6 +68,9 @@ export const en: Dict = {
     description: "Description",
     noImage: "No image",
     checkFitment: "Make sure this part number matches yours before ordering. Not sure? Contact us and we’ll check for you.",
+    askWhatsapp: "Ask us about this part on WhatsApp",
+    askMessage: "Hello, I’d like to check that part {oem} ({name}) fits my car. VIN: ",
+    viewImage: "Show image {n}",
     related: "Same part number",
   },
   cart: {
@@ -184,6 +187,7 @@ export const en: Dict = {
     rights: "All rights reserved",
     vat: "VAT number",
     contact: "Contact us",
+    whatsapp: "WhatsApp",
     payments: "Payment methods",
   },
   common: {

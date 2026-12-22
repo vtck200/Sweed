@@ -11,7 +11,9 @@ import { CartBadge } from "@/components/store/CartBadge";
 import { LangSwitch } from "@/components/store/LangSwitch";
 import { SearchBox } from "@/components/store/SearchBox";
 import { Logo } from "@/components/Logo";
-import { prisma } from "@/lib/db";
+import { storeCategories } from "@/lib/products";
+import { siteUrl } from "@/lib/site";
+import { whatsappLink } from "@/lib/phone";
 import { getSettings } from "@/lib/settings";
 import { verifyToken } from "@/lib/session";
 
@@ -21,9 +23,8 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
   const { lang } = await params;
   if (!isLocale(lang)) return {};
   const dict = getDict(lang);
-  const base = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
   return {
-    metadataBase: new URL(base),
+    metadataBase: new URL(siteUrl()),
     title: { default: dict.meta.title, template: `%s | ${dict.brand.name}` },
     description: dict.meta.description,
     alternates: { canonical: `/${lang}`, languages: Object.fromEntries(locales.map((l) => [l, `/${l}`])) },
@@ -38,7 +39,7 @@ export default async function StoreLayout({ children, params }: LayoutProps<"/[l
   if (!isLocale(lang)) notFound();
   const dict = getDict(lang);
   const [categories, settings, token] = await Promise.all([
-    prisma.category.findMany({ orderBy: [{ sortOrder: "asc" }, { nameAr: "asc" }], take: 12 }),
+    storeCategories().then((c) => c.slice(0, 12)),
     getSettings(),
     cookies().then((c) => c.get("sweed_session")?.value),
   ]);
@@ -98,7 +99,14 @@ export default async function StoreLayout({ children, params }: LayoutProps<"/[l
                 </div>
                 <div className="space-y-2">
                   <h2 className="font-semibold">{dict.footer.contact}</h2>
-                  {settings.storePhone && <p className="num text-muted">{settings.storePhone}</p>}
+                  {settings.storePhone &&
+                    (whatsappLink(settings.storePhone) ? (
+                      <a href={whatsappLink(settings.storePhone)!} target="_blank" rel="noreferrer" className="block text-muted hover:underline">
+                        {dict.footer.whatsapp} <span className="num">{settings.storePhone}</span>
+                      </a>
+                    ) : (
+                      <p className="num text-muted">{settings.storePhone}</p>
+                    ))}
                   {settings.storeEmail && <p className="text-muted">{settings.storeEmail}</p>}
                   <Link href={`/${lang}/policies`} className="block text-muted underline-offset-4 hover:underline">
                     {dict.nav.policies}

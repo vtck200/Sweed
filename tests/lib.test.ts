@@ -1,12 +1,34 @@
 import { describe, expect, it } from "vitest";
-import { buildSearchText, normalizeArabic, normalizeOem, normalizeSearch, slugify, toWesternDigits } from "@/lib/text";
+import { buildSearchText, cleanMultiline, expandYearRanges, normalizeArabic, normalizeOem, normalizeSearch, slugify, toWesternDigits } from "@/lib/text";
 import { computePrice, computeTotals, priceSqlExpression, toHalalas } from "@/lib/pricing";
-import { displayPhone, normalizeSaudiMobile } from "@/lib/phone";
+import { displayPhone, normalizeSaudiMobile, whatsappLink } from "@/lib/phone";
 import { orderCode, parseOrderCode } from "@/lib/format";
 import { cleanRow, parseNumber } from "@/lib/import-rows";
 import { autoMap } from "@/app/admin/(panel)/import/columns";
 
 describe("text", () => {
+  it("makes every model year in a range searchable", () => {
+    expect(expandYearRanges("أكورد 2008 إلى 2010")).toBe("2008 2009 2010");
+    expect(expandYearRanges("Accord 2018-2020")).toBe("2018 2019 2020");
+    expect(expandYearRanges("45022-1998 part 2012-2008")).toBe("");
+  });
+  it("only indexes the first line of a description", () => {
+    const st = buildSearchText({
+      oemNumber: "45251-T2F-A51",
+      nameAr: "هوب فرامل أمامي 2013 إلى 2022",
+      descriptionAr: "هوب فرامل، ديسك\n\nيتغيّر مع الفحمات",
+    });
+    expect(st).toContain("ديسك");
+    expect(st).toContain("2017");
+    expect(st).not.toContain("فحمات");
+  });
+  it("keeps line breaks in descriptions", () => {
+    expect(cleanMultiline(" سطر  أول \r\n\r\n\r\n• ثاني ")).toBe("سطر أول\n\n• ثاني");
+  });
+  it("builds WhatsApp links for Saudi mobiles only", () => {
+    expect(whatsappLink("0501234567", "مرحبا")).toBe("https://wa.me/966501234567?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7");
+    expect(whatsappLink("0112345678")).toBeNull();
+  });
   it("normalizes part numbers", () => {
     expect(normalizeOem("04152-YZZA1")).toBe("04152YZZA1");
     expect(normalizeOem(" 90915 yzzd4 ")).toBe("90915YZZD4");

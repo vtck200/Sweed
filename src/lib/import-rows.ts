@@ -1,5 +1,5 @@
 // Pure row cleaning for imports (no database access; unit-tested).
-import { buildSearchText, cleanString, normalizeOem, toWesternDigits } from "./text";
+import { buildSearchText, cleanMultiline, cleanString, normalizeOem, toWesternDigits } from "./text";
 
 /** Row after the admin mapped the file's columns (done in the browser). */
 export type MappedRow = {
@@ -67,8 +67,8 @@ export function cleanRow(r: MappedRow): { ok: true; row: CleanRow } | { ok: fals
   const brand = cleanString(r.brand).slice(0, 80) || null;
   const sell = parseNumber(r.sellPrice);
   if (sell !== null && (sell <= 0 || sell > 10_000_000)) return { ok: false, error: { row: r.row, message: "سعر البيع غير صالح" } };
-  const descriptionAr = cleanString(r.descriptionAr).slice(0, 5000) || null;
-  const descriptionEn = cleanString(r.descriptionEn).slice(0, 5000) || null;
+  const descriptionAr = cleanMultiline(r.descriptionAr).slice(0, 5000) || null;
+  const descriptionEn = cleanMultiline(r.descriptionEn).slice(0, 5000) || null;
   const imageRaw = cleanString(r.imageUrl);
   const imageUrl = /^https?:\/\/\S+$/i.test(imageRaw) ? imageRaw.slice(0, 1000) : null;
 
@@ -94,7 +94,8 @@ export function cleanRow(r: MappedRow): { ok: true; row: CleanRow } | { ok: fals
         nameAr,
         nameEn,
         brand,
-        extra: [descriptionAr, descriptionEn].filter(Boolean).join(" "),
+        descriptionAr,
+        descriptionEn,
       }),
     },
   };

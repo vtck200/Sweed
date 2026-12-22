@@ -13,7 +13,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     orderBy: { updatedAt: "desc" },
     take: 24_000,
   });
-  const cats = await prisma.category.findMany({ select: { slug: true } });
+  const cats = await prisma.category.findMany({ where: { products: { some: { active: true } } }, select: { slug: true } });
   return [
     ...["ar", "en"].map((l) => ({ url: `${base}/${l}`, changeFrequency: "daily" as const, priority: 1 })),
     ...cats.flatMap((c) => ["ar", "en"].map((l) => ({ url: `${base}/${l}/search?category=${encodeURIComponent(c.slug)}` }))),

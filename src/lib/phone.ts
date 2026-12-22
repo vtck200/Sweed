@@ -19,3 +19,10 @@ export function normalizeSaudiMobile(input: string): string | null {
 export function displayPhone(normalized: string): string {
   return normalized.startsWith("966") ? `0${normalized.slice(3)}` : normalized;
 }
+
+/** WhatsApp chat link for a Saudi mobile, or null when the number isn't one. */
+export function whatsappLink(phone: string, message?: string): string | null {
+  const n = normalizeSaudiMobile(phone);
+  if (!n) return null;
+  return `https://wa.me/${n}${message ? `?text=${encodeURIComponent(message)}` : ""}`;
+}

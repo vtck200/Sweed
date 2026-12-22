@@ -67,11 +67,12 @@ export function ProductForm({
       </div>
       <div>
         <label className="label" htmlFor="f-descriptionAr">الوصف بالعربي</label>
-        <textarea id="f-descriptionAr" name="descriptionAr" defaultValue={product.descriptionAr ?? ""} className="input min-h-24" />
+        <p className="mb-1.5 text-xs text-muted">ابدأ السطر بـ • عشان يطلع كقائمة، والسطر اللي فوق القائمة يصير عنوان. البحث يقرأ أول سطر فقط.</p>
+        <textarea id="f-descriptionAr" name="descriptionAr" defaultValue={product.descriptionAr ?? ""} className="input min-h-64 leading-7" />
       </div>
       <div>
         <label className="label" htmlFor="f-descriptionEn">الوصف بالإنجليزي</label>
-        <textarea id="f-descriptionEn" name="descriptionEn" dir="ltr" defaultValue={product.descriptionEn ?? ""} className="input min-h-24" />
+        <textarea id="f-descriptionEn" name="descriptionEn" dir="ltr" defaultValue={product.descriptionEn ?? ""} className="input min-h-64 leading-7" />
       </div>
       <Check label="ظاهر في المتجر" name="active" defaultChecked={product.active ?? true} />
     </ActionForm>

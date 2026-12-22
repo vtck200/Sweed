@@ -17,7 +17,7 @@ export const ar = {
     policies: "الشحن والاسترجاع",
   },
   search: {
-    placeholder: "رقم القطعة (OEM) أو اسمها… مثال: \u206604152-YZZA1\u2069",
+    placeholder: "رقم القطعة (OEM) أو اسمها… مثال: \u206615400-PLM-A02\u2069",
     button: "ابحث",
     resultsFor: "نتائج البحث عن «{q}»",
     allProducts: "كل القطع",
@@ -66,6 +66,9 @@ export const ar = {
     description: "الوصف",
     noImage: "لا توجد صورة",
     checkFitment: "تأكد إن رقم القطعة يطابق رقم قطعتك قبل الطلب. إذا عندك شك، تواصل معنا ونتأكد لك.",
+    askWhatsapp: "اسألنا عن القطعة بالواتساب",
+    askMessage: "السلام عليكم، أبي أتأكد من القطعة {oem} ({name}) لسيارتي. رقم الهيكل: ",
+    viewImage: "عرض الصورة {n}",
     related: "قطع بنفس الرقم",
   },
   cart: {
@@ -182,6 +185,7 @@ export const ar = {
     rights: "جميع الحقوق محفوظة",
     vat: "الرقم الضريبي",
     contact: "تواصل معنا",
+    whatsapp: "واتساب",
     payments: "طرق الدفع",
   },
   common: {

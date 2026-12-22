@@ -22,14 +22,14 @@ export default async function Policies({ params }: PageProps<"/[lang]/policies">
   const ar = lang === "ar";
   const sections = ar
     ? [
-        ["الشحن", `نوصل لكل مدن المملكة. رسوم الشحن ${fee} لكل طلب${free ? `، والشحن مجاني للطلبات من ${free} وفوق` : ""}. يتم تجهيز الطلب وشحنه من المورد مباشرة، وتوصلك رسالة برقم التتبع أول ما ينشحن.`],
-        ["مدة التوصيل", "عادة من 2 إلى 7 أيام عمل حسب المدينة وتوفر القطعة عند المورد."],
+        ["الشحن", `نوصل لكل مدن المملكة. رسوم الشحن ${fee} لكل طلب${free ? `، والشحن مجاني للطلبات من ${free} وفوق` : ""}. نجهّز طلبك ونشحنه لك، وتلقى رقم التتبع في صفحة طلبك أول ما ينشحن.`],
+        ["مدة التوصيل", "عادة من 2 إلى 7 أيام عمل حسب المدينة وتوفر القطعة."],
         ["الاسترجاع والاستبدال", "تقدر ترجع القطعة خلال 7 أيام من الاستلام إذا كانت بحالتها الأصلية وبتغليفها وما تم تركيبها. إذا وصلتك قطعة غير مطابقة لرقم القطعة المطلوب، نتحمل تكلفة الإرجاع بالكامل."],
         ["التأكد من القطعة", "مسؤولية مطابقة رقم القطعة لسيارتك على العميل. إذا مو متأكد، تواصل معنا قبل الطلب ونساعدك."],
       ]
     : [
-        ["Shipping", `We deliver to all cities in Saudi Arabia. Shipping is ${fee} per order${free ? `, free for orders of ${free} or more` : ""}. Orders are prepared and shipped by the supplier, and you get a tracking number once shipped.`],
-        ["Delivery time", "Usually 2–7 business days depending on the city and supplier availability."],
+        ["Shipping", `We deliver to all cities in Saudi Arabia. Shipping is ${fee} per order${free ? `, free for orders of ${free} or more` : ""}. We prepare and ship your order, and the tracking number appears on your order page once it ships.`],
+        ["Delivery time", "Usually 2–7 business days depending on the city and part availability."],
         ["Returns & exchanges", "You can return a part within 7 days of delivery if it is unused, uninstalled and in its original packaging. If you receive a part that doesn't match the ordered part number, we cover the full return cost."],
         ["Checking the part", "Customers are responsible for matching the part number to their vehicle. Not sure? Contact us before ordering and we'll help."],
       ];

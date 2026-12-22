@@ -28,14 +28,34 @@ export function normalizeSearch(value: string): string {
   return normalizeArabic(value).toLowerCase().replace(/\s+/g, " ").trim();
 }
 
+/**
+ * The searchable part of a description: its first line (part, model years, other names).
+ * The rest is advice that mentions other parts ("check the discs too") and would pollute results.
+ */
+export function searchableDescription(value?: string | null): string {
+  return (value ?? "").trim().split(/\r?\n/, 1)[0].slice(0, 600);
+}
+
+/** "2018 إلى 2022" / "2018-2022" -> "2018 2019 2020 2021 2022", so any model year finds the part. */
+export function expandYearRanges(value: string): string {
+  const years = new Set<number>();
+  for (const m of value.matchAll(/\b((?:19|20)\d{2})\s*(?:-|–|إلى|الى|to)\s*((?:19|20)\d{2})\b/g)) {
+    const [from, to] = [Number(m[1]), Number(m[2])];
+    if (to >= from && to - from <= 40) for (let y = from; y <= to; y++) years.add(y);
+  }
+  return [...years].join(" ");
+}
+
 export function buildSearchText(p: {
   oemNumber: string;
   supplierSku?: string | null;
   nameAr: string;
   nameEn?: string | null;
   brand?: string | null;
-  extra?: string | null; // descriptions: fitment years etc.
+  descriptionAr?: string | null;
+  descriptionEn?: string | null;
 }): string {
+  const extra = [searchableDescription(p.descriptionAr), searchableDescription(p.descriptionEn)];
   const parts = [
     normalizeOem(p.oemNumber),
     p.oemNumber,
@@ -43,7 +63,8 @@ export function buildSearchText(p: {
     p.nameAr,
     p.nameEn ?? "",
     p.brand ?? "",
-    (p.extra ?? "").slice(0, 600),
+    ...extra,
+    expandYearRanges([p.nameAr, p.nameEn ?? "", ...extra].join(" | ")),
   ];
   return normalizeSearch(parts.filter(Boolean).join(" "));
 }
@@ -60,4 +81,16 @@ export function slugify(value: string): string {
 export function cleanString(value: unknown): string {
   if (value === null || value === undefined) return "";
   return String(value).replace(/\s+/g, " ").trim();
+}
+
+/** Like cleanString but keeps line breaks (at most one blank line in a row): used for descriptions. */
+export function cleanMultiline(value: unknown): string {
+  if (value === null || value === undefined) return "";
+  return String(value)
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((l) => l.replace(/[^\S\n]+/g, " ").trim())
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }

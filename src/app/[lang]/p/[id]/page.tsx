@@ -4,7 +4,13 @@ import { notFound } from "next/navigation";
 import { getDict, isLocale, pick, t } from "@/lib/i18n";
 import { formatSar } from "@/lib/format";
 import { getProduct, isAvailable, sameOem } from "@/lib/products";
+import { getSettings } from "@/lib/settings";
+import { siteUrl } from "@/lib/site";
+import { searchableDescription } from "@/lib/text";
+import { whatsappLink } from "@/lib/phone";
 import { ProductCard, ProductImage } from "@/components/store/ProductCard";
+import { Description } from "@/components/store/Description";
+import { Gallery } from "@/components/store/Gallery";
 import { AddToCart } from "./AddToCart";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +22,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/p/[id]">):
   if (!p) return {};
   const name = pick(lang, p.nameAr, p.nameEn);
   const title = `${name} ${p.oemNumber}${p.brand ? ` - ${p.brand}` : ""}`;
-  const desc = pick(lang, p.descriptionAr || "", p.descriptionEn) || `${name} - ${p.oemNumber}`;
+  const desc = searchableDescription(pick(lang, p.descriptionAr || "", p.descriptionEn)) || `${name} - ${p.oemNumber}`;
   return {
     title,
     description: desc.slice(0, 160),
@@ -31,11 +37,14 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/p/[id]"
   const dict = getDict(lang);
   const p = await getProduct(id);
   if (!p) notFound();
-  const others = await sameOem(p.oemNormalized, p.id);
+  const [others, settings] = await Promise.all([sameOem(p.oemNormalized, p.id), getSettings()]);
   const name = pick(lang, p.nameAr, p.nameEn);
   const description = pick(lang, p.descriptionAr || "", p.descriptionEn);
   const available = isAvailable(p.stock);
-  const site = process.env.NEXT_PUBLIC_SITE_URL || "";
+  const site = siteUrl();
+  const ask = settings.storePhone
+    ? whatsappLink(settings.storePhone, t(dict.product.askMessage, { oem: p.oemNumber, name }))
+    : null;
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -44,7 +53,7 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/p/[id]"
     sku: p.oemNumber,
     mpn: p.oemNumber,
     brand: p.brand ? { "@type": "Brand", name: p.brand } : undefined,
-    image: p.images.map((i) => i.url),
+    image: p.images.map((i) => new URL(i.url, site).toString()),
     description: description || undefined,
     offers: {
       "@type": "Offer",
@@ -73,20 +82,13 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/p/[id]"
       </nav>
 
       <div className="grid gap-8 md:grid-cols-2">
-        <div className="space-y-3">
+        {p.images.length > 0 ? (
+          <Gallery images={p.images.map((i) => i.url)} name={name} />
+        ) : (
           <div className="card aspect-square overflow-hidden bg-white p-6">
-            <ProductImage src={p.images[0]?.url} alt={name} className="h-full w-full" />
+            <ProductImage alt={name} className="h-full w-full" />
           </div>
-          {p.images.length > 1 && (
-            <div className="grid grid-cols-5 gap-2">
-              {p.images.slice(1, 6).map((img) => (
-                <a key={img.id} href={img.url} target="_blank" rel="noreferrer" className="card aspect-square overflow-hidden bg-white p-1">
-                  <ProductImage src={img.url} alt={name} className="h-full w-full" />
-                </a>
-              ))}
-            </div>
-          )}
-        </div>
+        )}
 
         <div className="space-y-5">
           <div className="space-y-2">
@@ -127,12 +129,19 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/p/[id]"
 
           {available && <AddToCart productId={p.id} maxQty={p.stock ?? 20} />}
 
-          <p className="rounded-lg bg-signal-soft p-3 text-sm text-ink-2">{dict.product.checkFitment}</p>
+          <div className="space-y-2 rounded-lg bg-signal-soft p-3 text-sm text-ink-2">
+            <p>{dict.product.checkFitment}</p>
+            {ask && (
+              <a href={ask} target="_blank" rel="noreferrer" className="inline-block font-semibold text-signal-dark hover:underline">
+                {dict.product.askWhatsapp}
+              </a>
+            )}
+          </div>
 
           {description && (
-            <section className="space-y-2">
-              <h2 className="font-semibold">{dict.product.description}</h2>
-              <p className="whitespace-pre-line text-sm leading-7 text-ink-2">{description}</p>
+            <section className="space-y-3 border-t border-line pt-5">
+              <h2 className="text-lg font-bold">{dict.product.description}</h2>
+              <Description text={description} locale={lang} />
             </section>
           )}
         </div>

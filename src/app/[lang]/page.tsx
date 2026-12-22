@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getDict, isLocale, pick } from "@/lib/i18n";
-import { prisma } from "@/lib/db";
-import { latestProducts } from "@/lib/products";
+import { latestProducts, storeCategories } from "@/lib/products";
 import { SearchBox } from "@/components/store/SearchBox";
 import { ProductCard } from "@/components/store/ProductCard";
 
@@ -13,10 +12,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
   if (!isLocale(lang)) notFound();
   const dict = getDict(lang);
   const [categories, latest] = await Promise.all([
-    prisma.category.findMany({
-      orderBy: [{ sortOrder: "asc" }, { nameAr: "asc" }],
-      include: { _count: { select: { products: { where: { active: true } } } } },
-    }),
+    storeCategories(),
     latestProducts(8),
   ]);
 
@@ -43,7 +39,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
           <SearchBox dict={dict} locale={lang} size="lg" />
           <p className="text-sm text-white/60">
             {lang === "ar" ? "أمثلة:" : "Try:"}{" "}
-            {["04152-YZZA1", "90915-YZZD4", lang === "ar" ? "فحمات" : "brake pads"].map((ex) => (
+            {[...new Set(latest.map((p) => p.oemNumber)), lang === "ar" ? "فحمات" : "brake pads"].slice(-3).map((ex) => (
               <Link
                 key={ex}
                 href={`/${lang}/search?q=${encodeURIComponent(ex)}`}
