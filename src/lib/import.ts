@@ -10,6 +10,23 @@ import { cleanRow, type CleanRow, type MappedRow, type RowError } from "./import
 export const IMPORT_CHUNK_SIZE = 500;
 const MAX_ERRORS_STORED = 200;
 
+/** English names for the categories we suggest in import files. */
+const CATEGORY_EN: Record<string, string> = {
+  "صدامات وشبوك": "Bumpers & Grilles",
+  "كبوت ورفارف": "Hoods & Fenders",
+  "شمعات واسطبات": "Lights",
+  "مرايا": "Mirrors",
+  "أبواب": "Doors",
+  "فرامل": "Brakes",
+  "فلاتر": "Filters",
+  "محرك": "Engine",
+  "تبريد": "Cooling",
+  "مساحات": "Wipers",
+  "تعليق ومحاور": "Suspension & Axles",
+  "كهرباء وإشعال": "Electrical & Ignition",
+  "زيوت وسوائل": "Oils & Fluids",
+};
+
 export { cleanRow, parseNumber } from "./import-rows";
 export type { MappedRow, CleanRow, RowError } from "./import-rows";
 
@@ -34,7 +51,7 @@ async function resolveCategories(names: string[]): Promise<Map<string, string>> 
     }
     let slug = slugify(name);
     if (await prisma.category.findUnique({ where: { slug } })) slug = `${slug}-${randomUUID().slice(0, 6)}`;
-    const created = await prisma.category.create({ data: { slug, nameAr: name, nameEn: name } });
+    const created = await prisma.category.create({ data: { slug, nameAr: name, nameEn: CATEGORY_EN[name] ?? name } });
     map.set(name, created.id);
   }
   return map;
@@ -54,7 +71,7 @@ export async function importChunk(supplierId: string, rows: MappedRow[], jobId: 
     }
   }
   const clean = [...bySku.values()];
-  if (!clean.length) return { created: 0, updated: 0, skipped: errors.length, errors };
+  if (!clean.length) return { created: 0, updated: 0, drafts: 0, skipped: errors.length, errors };
 
   const settings = await getSettings();
   const categories = await resolveCategories(clean.map((r) => r.category || ""));
@@ -95,8 +112,8 @@ export async function importChunk(supplierId: string, rows: MappedRow[], jobId: 
     )
     INSERT INTO "Product" ("id","supplierId","supplierSku","oemNumber","oemNormalized","nameAr","nameEn","brand",
       "categoryId","cost","price","stock","descriptionAr","descriptionEn","searchText","lastImportId","active","createdAt","updatedAt")
-    SELECT d.id, $1, d.sku, d.oem, d.oemn, d.name_ar, d.name_en, d.brand, d.cat, d.cost, COALESCE(d.sell, ${price}), d.stock,
-      d.desc_ar, d.desc_en, d.search, $15, true, now(), now()
+    SELECT d.id, $1, d.sku, d.oem, d.oemn, d.name_ar, d.name_en, d.brand, d.cat, d.cost, COALESCE(d.sell, CASE WHEN d.cost > 0 THEN ${price} ELSE 0 END), d.stock,
+      d.desc_ar, d.desc_en, d.search, $15, (d.cost > 0 OR d.sell IS NOT NULL), now(), now()
     FROM d
     ON CONFLICT ("supplierId","supplierSku") DO UPDATE SET
       "oemNumber" = EXCLUDED."oemNumber",
@@ -107,15 +124,16 @@ export async function importChunk(supplierId: string, rows: MappedRow[], jobId: 
       "categoryId" = COALESCE(EXCLUDED."categoryId", "Product"."categoryId"),
       "descriptionAr" = COALESCE(EXCLUDED."descriptionAr", "Product"."descriptionAr"),
       "descriptionEn" = COALESCE(EXCLUDED."descriptionEn", "Product"."descriptionEn"),
-      "cost" = EXCLUDED."cost",
-      "price" = EXCLUDED."price",
+      "cost" = CASE WHEN EXCLUDED."cost" > 0 THEN EXCLUDED."cost" ELSE "Product"."cost" END,
+      "price" = CASE WHEN EXCLUDED."price" > 0 THEN EXCLUDED."price" ELSE "Product"."price" END,
+      "active" = CASE WHEN "Product"."price" = 0 AND EXCLUDED."price" > 0 THEN true ELSE "Product"."active" END,
       "stock" = EXCLUDED."stock",
       "searchText" = EXCLUDED."searchText",
       "lastImportId" = EXCLUDED."lastImportId",
       "updatedAt" = now()
-    RETURNING "id", "supplierSku", (xmax = 0) AS inserted`;
+    RETURNING "id", "supplierSku", (xmax = 0) AS inserted, ("price" = 0) AS draft`;
 
-  const result = await prisma.$queryRawUnsafe<{ id: string; supplierSku: string; inserted: boolean }[]>(
+  const result = await prisma.$queryRawUnsafe<{ id: string; supplierSku: string; inserted: boolean; draft: boolean }[]>(
     sql,
     supplierId,
     cols.id,
@@ -165,6 +183,7 @@ export async function importChunk(supplierId: string, rows: MappedRow[], jobId: 
   return {
     created,
     updated: result.length - created,
+    drafts: result.filter((r) => r.draft).length, // hidden: no price yet
     skipped: errors.length + (rows.length - errors.length - clean.length),
     errors: [...errors, ...carWarnings],
   };

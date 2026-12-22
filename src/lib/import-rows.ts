@@ -60,12 +60,13 @@ export function cleanRow(r: MappedRow): { ok: true; row: CleanRow } | { ok: fals
   const nameArRaw = cleanString(r.nameAr).slice(0, 300);
   const nameEn = cleanString(r.nameEn).slice(0, 300) || null;
   const nameAr = nameArRaw || nameEn || "";
-  const cost = parseNumber(r.cost);
+  // An empty cost is allowed: the part is added hidden until it gets a price.
+  const cost = cleanString(r.cost) === "" ? 0 : parseNumber(r.cost);
   const oemNormalized = normalizeOem(oemNumber);
 
   if (!oemNormalized) return { ok: false, error: { row: r.row, message: "رقم القطعة فاضي" } };
   if (!nameAr) return { ok: false, error: { row: r.row, message: "اسم القطعة فاضي" } };
-  if (cost === null || cost <= 0) return { ok: false, error: { row: r.row, message: "سعر التكلفة غير صالح" } };
+  if (cost === null || cost < 0 || (cost === 0 && cleanString(r.cost) !== "")) return { ok: false, error: { row: r.row, message: "سعر التكلفة غير صالح" } };
   if (cost > 10_000_000) return { ok: false, error: { row: r.row, message: "سعر التكلفة كبير جداً" } };
 
   const stockNum = parseNumber(r.stock);

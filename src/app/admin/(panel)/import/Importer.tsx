@@ -6,7 +6,7 @@ import { autoMap, FIELDS, TEMPLATE_HEADERS, TEMPLATE_ROWS, type FieldKey } from 
 
 const CHUNK = 500;
 type Parsed = { headers: string[]; rows: unknown[][] };
-type Result = { created: number; updated: number; skipped: number; hidden: number; errors: { row: number; message: string }[] };
+type Result = { created: number; updated: number; drafts: number; skipped: number; hidden: number; errors: { row: number; message: string }[] };
 
 async function parseCsv(file: File): Promise<unknown[][]> {
   const Papa = (await import("papaparse")).default;
@@ -106,7 +106,7 @@ export function Importer({ suppliers }: { suppliers: { id: string; name: string 
     setPhase("running");
     setProgress(0);
     setError(null);
-    const total: Result = { created: 0, updated: 0, skipped: 0, hidden: 0, errors: [] };
+    const total: Result = { created: 0, updated: 0, drafts: 0, skipped: 0, hidden: 0, errors: [] };
     let jobId = "";
     try {
       jobId = (await post("/api/admin/import/start", { supplierId, fileName, totalRows: mapped.length })).jobId;
@@ -115,6 +115,7 @@ export function Importer({ suppliers }: { suppliers: { id: string; name: string 
         const res = await post("/api/admin/import/chunk", { jobId, rows: mapped.slice(i, i + CHUNK) });
         total.created += res.created;
         total.updated += res.updated;
+        total.drafts += res.drafts;
         total.skipped += res.skipped;
         total.errors.push(...res.errors);
         setProgress(Math.min(mapped.length, i + CHUNK));
@@ -217,6 +218,10 @@ export function Importer({ suppliers }: { suppliers: { id: string; name: string 
             </p>
           )}
 
+          {map.cost === undefined && map.sellPrice === undefined && missing.length === 0 && !noName && (
+            <p className="text-sm text-warn">الملف ما فيه أسعار. القطع الجديدة بتنضاف مخفية، وتظهر للعملاء إذا استوردت الملف مرة ثانية وفيه الأسعار.</p>
+          )}
+
           <div className="overflow-x-auto rounded-lg border border-line">
             <table className="w-full min-w-[640px] text-xs">
               <thead className="bg-paper text-muted">
@@ -277,6 +282,7 @@ export function Importer({ suppliers }: { suppliers: { id: string; name: string 
             <span>جديد: <b className="num text-ok">{result.created}</b></span>
             <span>محدّث: <b className="num">{result.updated}</b></span>
             <span>متجاهل: <b className="num text-warn">{result.skipped}</b></span>
+            {result.drafts > 0 && <span>مخفية لأنها بدون سعر: <b className="num text-warn">{result.drafts}</b></span>}
             {result.hidden > 0 && <span>مخفي (غير موجود في الملف): <b className="num">{result.hidden}</b></span>}
           </div>
           {result.errors.length > 0 && (
@@ -290,7 +296,10 @@ export function Importer({ suppliers }: { suppliers: { id: string; name: string 
             </details>
           )}
           {phase === "done" && (
-            <Link href="/admin/products" className="btn-dark">عرض المنتجات</Link>
+            <div className="flex flex-wrap gap-2">
+              <Link href="/admin/products" className="btn-dark">عرض المنتجات</Link>
+              <Link href="/admin/images" className="btn-ghost">رفع الصور بالجملة</Link>
+            </div>
           )}
         </section>
       )}

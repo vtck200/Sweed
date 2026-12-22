@@ -1,20 +1,7 @@
 "use client";
 import { useRef, useState, useTransition } from "react";
+import { shrinkImage } from "@/lib/shrink-image";
 import { addImageUrl, deleteProductImage, makeImagePrimary, uploadProductImages } from "../../../actions";
-
-/** Resizes large photos in the browser before upload (keeps uploads under the 4 MB limit). */
-async function shrink(file: File): Promise<File> {
-  if (!file.type.startsWith("image/") || file.size < 900_000) return file;
-  const bitmap = await createImageBitmap(file).catch(() => null);
-  if (!bitmap) return file;
-  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/webp", 0.86));
-  return blob ? new File([blob], file.name.replace(/\.\w+$/, ".webp"), { type: "image/webp" }) : file;
-}
 
 export function ImageManager({ productId, images }: { productId: string; images: { id: string; url: string }[] }) {
   const [pending, start] = useTransition();
@@ -47,7 +34,7 @@ export function ImageManager({ productId, images }: { productId: string; images:
           {pending ? "جاري الرفع…" : "رفع صور"}
           <input
             type="file"
-            accept="image/jpeg,image/png,image/webp"
+            accept="image/*"
             multiple
             className="sr-only"
             disabled={pending}
@@ -56,10 +43,19 @@ export function ImageManager({ productId, images }: { productId: string; images:
               e.target.value = "";
               if (!files.length) return;
               start(async () => {
-                const fd = new FormData();
-                for (const f of files) fd.append("files", await shrink(f));
-                const res = await uploadProductImages(productId, fd);
-                setMsg(res?.error ?? res?.ok ?? null);
+                try {
+                  // One request per photo: together they could pass the server's size limit.
+                  let res: Awaited<ReturnType<typeof uploadProductImages>> = null;
+                  for (const f of files) {
+                    const fd = new FormData();
+                    fd.append("files", await shrinkImage(f));
+                    res = await uploadProductImages(productId, fd);
+                    if (res?.error) break;
+                  }
+                  setMsg(res?.error ?? res?.ok ?? null);
+                } catch (e) {
+                  setMsg(e instanceof Error ? e.message : "تعذر رفع الصورة");
+                }
               });
             }}
           />

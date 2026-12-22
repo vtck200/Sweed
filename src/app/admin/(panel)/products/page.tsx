@@ -31,6 +31,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
   if (supplier) and.push({ supplierId: supplier });
   if (state === "active") and.push({ active: true });
   if (state === "hidden") and.push({ active: false });
+  if (state === "noprice") and.push({ price: { lte: 0 } });
   if (state === "noimage") and.push({ images: { none: {} } });
   const where: Prisma.ProductWhereInput = and.length ? { AND: and } : {};
 
@@ -52,6 +53,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
     <div>
       <PageHeader title={`المنتجات (${total.toLocaleString("en")})`}>
         <Link href="/admin/import" className="btn-ghost">استيراد Excel</Link>
+        <Link href="/admin/images" className="btn-ghost">رفع الصور</Link>
         <Link href="/admin/products/new" className="btn-primary">منتج جديد</Link>
       </PageHeader>
       <form className="mb-4 flex flex-wrap gap-2">
@@ -65,6 +67,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
           <option value="active">الظاهرة</option>
           <option value="hidden">المخفية</option>
           <option value="noimage">بدون صورة</option>
+          <option value="noprice">بدون سعر</option>
         </select>
         <button className="btn-dark">تصفية</button>
       </form>
@@ -92,10 +95,10 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
                 </td>
                 <td className="p-3"><span className="oem">{p.oemNumber}</span>{p.brand && <span className="block text-xs text-muted">{p.brand}</span>}</td>
                 <td className="p-3">{p.supplier.name}</td>
-                <td className="p-3">{formatSar(Number(p.cost), "ar")}</td>
-                <td className="p-3 font-semibold">{formatSar(Number(p.price), "ar")}</td>
+                <td className="p-3">{Number(p.cost) > 0 ? formatSar(Number(p.cost), "ar") : "—"}</td>
+                <td className="p-3 font-semibold">{Number(p.price) > 0 ? formatSar(Number(p.price), "ar") : <span className="text-warn">بدون سعر</span>}</td>
                 <td className="num p-3">{p.stock ?? "—"}</td>
-                <td className="p-3"><ActiveToggle id={p.id} active={p.active} /></td>
+                <td className="p-3"><ActiveToggle id={p.id} active={p.active} disabled={Number(p.price) <= 0} /></td>
               </tr>
             ))}
             {products.length === 0 && (

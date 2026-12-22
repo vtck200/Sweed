@@ -4,7 +4,7 @@ export const FIELDS = [
   { key: "oemNumber", label: "رقم القطعة (OEM)", required: true },
   { key: "nameAr", label: "اسم القطعة بالعربي", required: false },
   { key: "nameEn", label: "اسم القطعة بالإنجليزي", required: false },
-  { key: "cost", label: "سعر التكلفة", required: true },
+  { key: "cost", label: "سعر التكلفة", required: false },
   { key: "sellPrice", label: "سعر البيع (اختياري)", required: false },
   { key: "brand", label: "الماركة", required: false },
   { key: "category", label: "القسم", required: false },

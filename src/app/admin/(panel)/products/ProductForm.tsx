@@ -58,7 +58,7 @@ export function ProductForm({
         <Field label="الاسم بالإنجليزي" name="nameEn" dir="ltr" defaultValue={product.nameEn} />
         <Field label="الماركة" name="brand" defaultValue={product.brand} placeholder="TOYOTA، DENSO، BOSCH…" />
         <Field label="المخزون" name="stock" type="number" defaultValue={product.stock} hint="فاضي = متوفر بدون عدد محدد، 0 = غير متوفر" />
-        <Field label="سعر التكلفة من المورد (ر.س)" name="cost" required type="number" step="0.01" defaultValue={product.cost} />
+        <Field label="سعر التكلفة من المورد (ر.س)" name="cost" required type="number" step="0.01" defaultValue={product.cost || ""} />
         <Field
           label="سعر بيع مخصص (اختياري)"
           name="priceOverride"

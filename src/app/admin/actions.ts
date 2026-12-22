@@ -125,7 +125,8 @@ export async function deleteProduct(id: string) {
 
 export async function setProductActive(id: string, active: boolean) {
   await requireAdmin();
-  await prisma.product.update({ where: { id }, data: { active } });
+  // A part without a price can't be shown to customers.
+  await prisma.product.updateMany({ where: { id, ...(active ? { price: { gt: 0 } } : {}) }, data: { active } });
   revalidatePath("/admin/products");
 }
 
