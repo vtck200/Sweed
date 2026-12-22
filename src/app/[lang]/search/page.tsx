@@ -4,6 +4,7 @@ import { getDict, isLocale, pick, t } from "@/lib/i18n";
 import { prisma } from "@/lib/db";
 import { getBrands, searchProducts, storeCategories, type SearchParams } from "@/lib/products";
 import { ProductCard } from "@/components/store/ProductCard";
+import { FilterPanel } from "@/components/store/FilterPanel";
 import { Pagination } from "@/components/store/Pagination";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +18,7 @@ export async function generateMetadata({ params, searchParams }: PageProps<"/[la
   const dict = getDict(lang);
   const q = one((await searchParams).q as string | undefined);
   return {
-    title: q ? t(dict.search.resultsFor, { q }) : dict.search.allProducts,
+    title: q ? t(dict.search.resultsFor, { q: `\u2068${q}\u2069` }) : dict.search.allProducts,
     robots: q ? { index: false, follow: true } : undefined,
   };
 }
@@ -45,7 +46,7 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
     categories.find((c) => c.slug === query.category) ??
     (query.category ? await prisma.category.findUnique({ where: { slug: query.category } }) : null);
   const title = query.q
-    ? t(dict.search.resultsFor, { q: query.q })
+    ? t(dict.search.resultsFor, { q: `\u2068${query.q}\u2069` }) // isolate: keeps part numbers in order inside Arabic
     : currentCat
       ? pick(lang, currentCat.nameAr, currentCat.nameEn)
       : dict.search.allProducts;
@@ -60,8 +61,11 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
   return (
     <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
       <aside>
-        <form method="get" action={`/${lang}/search`} className="card space-y-4 p-4 lg:sticky lg:top-4">
-          <h2 className="font-semibold">{dict.search.filters}</h2>
+        <FilterPanel
+          title={dict.search.filters}
+          active={[query.category, query.brand, query.inStock, query.sort && query.sort !== "relevance"].filter(Boolean).length}
+        >
+        <form method="get" action={`/${lang}/search`} className="space-y-4">
           {query.q && <input type="hidden" name="q" value={query.q} />}
           <div>
             <label className="label" htmlFor="f-cat">
@@ -108,6 +112,7 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
             {dict.search.apply}
           </button>
         </form>
+        </FilterPanel>
       </aside>
 
       <section>
