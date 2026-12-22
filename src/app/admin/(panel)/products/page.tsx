@@ -20,10 +20,12 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
 
   const and: Prisma.ProductWhereInput[] = [];
   if (q) {
-    const oem = normalizeOem(q).toLowerCase();
+    // A part number typed without its dashes; a year inside a sentence is not one.
+    const oem = /^[A-Za-z0-9٠-٩\-\s./]+$/.test(q) ? normalizeOem(q).toLowerCase() : "";
+    const words = normalizeSearch(q).split(" ").filter(Boolean).slice(0, 6); // any order
     and.push({
       OR: [
-        { searchText: { contains: normalizeSearch(q) } },
+        { AND: words.map((w) => ({ searchText: { contains: w } })) },
         ...(oem.length >= 3 ? [{ searchText: { contains: oem } }] : []),
       ],
     });
