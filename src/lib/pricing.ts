@@ -50,3 +50,8 @@ export function computeTotals(
 }
 
 export const toHalalas = (sar: number) => Math.round(sar * 100);
+
+/** Can it be bought now? A part without a price is shown, but never sold. */
+export function isAvailable(p: { stock: number | null; price: unknown }) {
+  return Number(p.price) > 0 && (p.stock === null || p.stock > 0);
+}

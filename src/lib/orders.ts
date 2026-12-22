@@ -1,8 +1,7 @@
 import "server-only";
 import { prisma } from "./db";
 import { getSettings } from "./settings";
-import { computeTotals, round2, toHalalas } from "./pricing";
-import { isAvailable } from "./products";
+import { computeTotals, isAvailable, round2, toHalalas } from "./pricing";
 import type { OrderStatus, PaymentMethod } from "@/generated/prisma/client";
 import { fetchInvoice, invoiceMatchesOrder } from "./moyasar";
 
@@ -36,7 +35,7 @@ export async function quoteCart(cart: CartInput) {
   const lines = cart.map((c) => {
     const p = byId.get(c.productId);
     const available =
-      !!p && p.active && isAvailable(p.stock) && (p.stock === null || p.stock >= c.quantity);
+      !!p && p.active && isAvailable(p) && (p.stock === null || p.stock >= c.quantity);
     return {
       productId: c.productId,
       quantity: c.quantity,

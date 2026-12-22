@@ -83,7 +83,7 @@ export const en: Dict = {
     category: "Category",
     inStock: "In stock",
     lowStock: "Only {n} left",
-    outOfStock: "Currently unavailable",
+    outOfStock: "Not available now",
     addToCart: "Add to cart",
     added: "Added to cart ✓",
     quantity: "Quantity",

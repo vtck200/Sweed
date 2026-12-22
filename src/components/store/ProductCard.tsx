@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Dict, Locale } from "@/lib/i18n";
 import { pick, t } from "@/lib/i18n";
 import { formatSar } from "@/lib/format";
+import { isAvailable } from "@/lib/pricing";
 import type { ProductCardData } from "@/lib/products";
 
 export function ProductImage({ src, alt, className = "" }: { src?: string | null; alt: string; className?: string }) {
@@ -31,7 +32,7 @@ export function ProductCard({
   exact?: boolean;
 }) {
   const name = pick(locale, p.nameAr, p.nameEn);
-  const out = p.stock !== null && p.stock <= 0;
+  const out = !isAvailable(p);
   return (
     <Link
       href={`/${locale}/p/${p.id}`}
@@ -52,8 +53,8 @@ export function ProductCard({
         </div>
         <h3 className="line-clamp-2 text-sm font-medium leading-snug group-hover:text-signal-dark">{name}</h3>
         <div className="mt-auto flex items-end justify-between pt-1">
-          <span className="text-base font-bold">{formatSar(Number(p.price), locale)}</span>
-          <span className={`text-xs ${out ? "text-bad" : "text-ok"}`}>
+          {Number(p.price) > 0 && <span className="text-base font-bold">{formatSar(Number(p.price), locale)}</span>}
+          <span className={out ? "rounded-md bg-bad/10 px-2 py-0.5 text-xs font-semibold text-bad" : "text-xs text-ok"}>
             {out
               ? dict.product.outOfStock
               : p.stock !== null && p.stock <= 3

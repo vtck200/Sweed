@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getDict, isLocale, pick, t } from "@/lib/i18n";
 import { formatSar } from "@/lib/format";
-import { getProduct, isAvailable, sameOem } from "@/lib/products";
+import { isAvailable } from "@/lib/pricing";
+import { getProduct, sameOem } from "@/lib/products";
 import { getSettings } from "@/lib/settings";
 import { fitmentLabel } from "@/lib/vehicles";
 import { siteUrl } from "@/lib/site";
@@ -41,7 +42,8 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/p/[id]"
   const [others, settings] = await Promise.all([sameOem(p.oemNormalized, p.id), getSettings()]);
   const name = pick(lang, p.nameAr, p.nameEn);
   const description = pick(lang, p.descriptionAr || "", p.descriptionEn);
-  const available = isAvailable(p.stock);
+  const available = isAvailable(p);
+  const priced = Number(p.price) > 0;
   const site = siteUrl();
   const ask = settings.storePhone
     ? whatsappLink(settings.storePhone, t(dict.product.askMessage, { oem: p.oemNumber, name }))
@@ -56,7 +58,7 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/p/[id]"
     brand: p.brand ? { "@type": "Brand", name: p.brand } : undefined,
     image: p.images.map((i) => new URL(i.url, site).toString()),
     description: description || undefined,
-    offers: {
+    offers: priced && {
       "@type": "Offer",
       priceCurrency: "SAR",
       price: Number(p.price).toFixed(2),
@@ -129,9 +131,13 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/p/[id]"
           </dl>
 
           <div className="space-y-1">
-            <p className="text-3xl font-bold">{formatSar(Number(p.price), lang)}</p>
-            <p className="text-xs text-muted">{dict.product.vatIncluded}</p>
-            <p className={`text-sm font-medium ${available ? "text-ok" : "text-bad"}`}>
+            {priced && (
+              <>
+                <p className="text-3xl font-bold">{formatSar(Number(p.price), lang)}</p>
+                <p className="text-xs text-muted">{dict.product.vatIncluded}</p>
+              </>
+            )}
+            <p className={available ? "text-sm font-medium text-ok" : "inline-block rounded-lg bg-bad/10 px-4 py-2 text-lg font-bold text-bad"}>
               {!available
                 ? dict.product.outOfStock
                 : p.stock !== null && p.stock <= 3

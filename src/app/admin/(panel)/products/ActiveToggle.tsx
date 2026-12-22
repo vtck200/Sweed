@@ -2,7 +2,7 @@
 import { useOptimistic, useTransition } from "react";
 import { setProductActive } from "../../actions";
 
-export function ActiveToggle({ id, active, disabled = false }: { id: string; active: boolean; disabled?: boolean }) {
+export function ActiveToggle({ id, active }: { id: string; active: boolean }) {
   const [optimistic, setOptimistic] = useOptimistic(active);
   const [pending, start] = useTransition();
   return (
@@ -10,8 +10,7 @@ export function ActiveToggle({ id, active, disabled = false }: { id: string; act
       type="button"
       role="switch"
       aria-checked={optimistic}
-      disabled={pending || disabled}
-      title={disabled ? "حط السعر أول" : undefined}
+      disabled={pending}
       onClick={() =>
         start(async () => {
           setOptimistic(!optimistic);

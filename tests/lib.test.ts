@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildSearchText, cleanMultiline, expandYearRanges, normalizeArabic, normalizeOem, normalizeSearch, slugify, toWesternDigits } from "@/lib/text";
-import { computePrice, computeTotals, priceSqlExpression, toHalalas } from "@/lib/pricing";
+import { computePrice, computeTotals, isAvailable, priceSqlExpression, toHalalas } from "@/lib/pricing";
 import { displayPhone, normalizeSaudiMobile, whatsappLink } from "@/lib/phone";
 import { orderCode, parseOrderCode } from "@/lib/format";
 import { cleanRow, parseNumber } from "@/lib/import-rows";
@@ -161,5 +161,14 @@ describe("selling price column", () => {
   it("maps cost and selling price headers separately", () => {
     const m = autoMap(["رقم القطعة", "اسم القطعة", "سعر التكلفة", "سعر البيع"], [["1", "فلتر", "10", "15"]]);
     expect(m).toMatchObject({ oemNumber: 0, nameAr: 1, cost: 2, sellPrice: 3 });
+  });
+});
+
+describe("isAvailable", () => {
+  it("never sells a part without a price", () => {
+    expect(isAvailable({ price: 0, stock: null })).toBe(false);
+    expect(isAvailable({ price: "0.00", stock: 5 })).toBe(false);
+    expect(isAvailable({ price: 10, stock: null })).toBe(true);
+    expect(isAvailable({ price: 10, stock: 0 })).toBe(false);
   });
 });

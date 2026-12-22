@@ -81,7 +81,7 @@ export const ar = {
     category: "القسم",
     inStock: "متوفر",
     lowStock: "باقي {n} فقط",
-    outOfStock: "غير متوفر حالياً",
+    outOfStock: "غير متوفرة الآن",
     addToCart: "أضف للسلة",
     added: "انضافت للسلة ✓",
     quantity: "الكمية",

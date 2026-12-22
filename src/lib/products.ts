@@ -59,7 +59,7 @@ export async function searchProducts(params: SearchParams) {
       fitments: { some: { make, ...(model ? { model } : {}), ...(year ? { yearFrom: { lte: year }, yearTo: { gte: year } } : {}) } },
     });
   }
-  if (params.inStock) and.push({ OR: [{ stock: null }, { stock: { gt: 0 } }] });
+  if (params.inStock) and.push({ price: { gt: 0 }, OR: [{ stock: null }, { stock: { gt: 0 } }] });
   if (and.length) where.AND = and;
 
   const orderBy: Prisma.ProductOrderByWithRelationInput[] =
@@ -69,43 +69,35 @@ export async function searchProducts(params: SearchParams) {
         ? [{ price: "desc" }]
         : [{ createdAt: "desc" }, { nameAr: "asc" }]; // same import batch: keep similar parts together
 
-  // Exact part-number matches always come first when sorting by relevance.
+  // Exact part-number matches come first when sorting by relevance, and parts that
+  // have no price yet (shown as "not available now") always come after the ones on sale.
   const useExact = !!q && oem.length >= 5 && (!params.sort || params.sort === "relevance");
   const offset = (page - 1) * PAGE_SIZE;
-  const exactWhere: Prisma.ProductWhereInput = { ...where, oemNormalized: oem };
-  const [total, exactCount] = await Promise.all([
-    prisma.product.count({ where }),
-    useExact ? prisma.product.count({ where: exactWhere }) : Promise.resolve(0),
-  ]);
-  const exact =
-    useExact && offset < exactCount
-      ? await prisma.product.findMany({
-          where: exactWhere,
-          select: productCard,
-          orderBy: [{ price: "asc" }, { id: "asc" }],
-          skip: offset,
-          take: Math.min(PAGE_SIZE, exactCount - offset),
-        })
-      : [];
-  const rest = PAGE_SIZE - exact.length;
-  const rows =
-    rest > 0
-      ? await prisma.product.findMany({
-          where: useExact ? { AND: [where, { NOT: { oemNormalized: oem } }] } : where,
-          select: productCard,
-          orderBy: [...orderBy, { id: "asc" }],
-          skip: Math.max(0, offset - exactCount),
-          take: rest,
-        })
-      : [];
+  const groups = (useExact ? [true, false] : [null]).flatMap((exact) =>
+    [true, false].map((priced) => ({
+      exact: exact === true,
+      where: {
+        AND: [where, priced ? { price: { gt: 0 } } : { price: { lte: 0 } }, ...(exact === null ? [] : [exact ? { oemNormalized: oem } : { NOT: { oemNormalized: oem } }])],
+      } satisfies Prisma.ProductWhereInput,
+      orderBy: exact === true ? [{ price: "asc" as const }] : orderBy,
+    })),
+  );
+  const counts = await Promise.all(groups.map((g) => prisma.product.count({ where: g.where })));
+  const total = counts.reduce((a, b) => a + b, 0);
+  const items: ProductCardData[] = [];
+  const exactIds = new Set<string>();
+  let before = 0; // how many products the earlier groups hold
+  for (const [i, g] of groups.entries()) {
+    const skip = Math.max(0, offset - before);
+    const take = Math.min(PAGE_SIZE - items.length, counts[i] - skip);
+    before += counts[i];
+    if (take <= 0) continue;
+    const rows = await prisma.product.findMany({ where: g.where, select: productCard, orderBy: [...g.orderBy, { id: "asc" }], skip, take });
+    items.push(...rows);
+    if (g.exact) for (const r of rows) exactIds.add(r.id);
+  }
 
-  return {
-    items: [...exact, ...rows],
-    exactIds: new Set(exact.map((p) => p.id)),
-    total,
-    page,
-    pages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
-  };
+  return { items, exactIds, total, page, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
 }
 
 /** Categories shown to customers: only those with at least one active product. */
@@ -130,7 +122,7 @@ export async function getBrands(): Promise<string[]> {
 
 export async function latestProducts(take = 8) {
   return prisma.product.findMany({
-    where: { active: true },
+    where: { active: true, price: { gt: 0 } },
     select: productCard,
     orderBy: [{ createdAt: "desc" }, { id: "asc" }],
     take,
@@ -152,13 +144,9 @@ export async function getProduct(id: string) {
 export async function sameOem(oemNormalized: string, excludeId: string) {
   if (!oemNormalized) return [];
   return prisma.product.findMany({
-    where: { active: true, oemNormalized, NOT: { id: excludeId } },
+    where: { active: true, price: { gt: 0 }, oemNormalized, NOT: { id: excludeId } },
     select: productCard,
     orderBy: { price: "asc" },
     take: 8,
   });
-}
-
-export function isAvailable(stock: number | null) {
-  return stock === null || stock > 0;
 }
