@@ -281,7 +281,7 @@ export function Importer({ suppliers }: { suppliers: { id: string; name: string 
           </div>
           {result.errors.length > 0 && (
             <details className="text-sm">
-              <summary className="cursor-pointer text-warn">عرض الصفوف المتجاهلة ({result.errors.length})</summary>
+              <summary className="cursor-pointer text-warn">ملاحظات على الصفوف ({result.errors.length})</summary>
               <ul className="mt-2 max-h-64 space-y-1 overflow-y-auto">
                 {result.errors.slice(0, 500).map((e, i) => (
                   <li key={i}>صف <span className="num">{e.row}</span>: {e.message}</li>

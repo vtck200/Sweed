@@ -76,6 +76,7 @@ model Product {
   searchText    String
   lastImportId  String? // last ImportJob that included this product
   images        ProductImage[]
+  fitments      ProductFitment[]
   orderItems    OrderItem[]
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
@@ -85,6 +86,20 @@ model Product {
   @@index([categoryId])
   @@index([active, createdAt])
   @@index([searchText(ops: raw("gin_trgm_ops"))], type: Gin)
+}
+
+/// Cars a product fits. make/model are slugs from src/lib/vehicles-data.ts.
+model ProductFitment {
+  id        String  @id @default(cuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  make      String
+  model     String
+  yearFrom  Int
+  yearTo    Int
+
+  @@unique([productId, make, model, yearFrom, yearTo])
+  @@index([make, model, yearFrom, yearTo])
 }
 
 model ProductImage {

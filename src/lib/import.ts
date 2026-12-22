@@ -4,6 +4,7 @@ import { prisma } from "./db";
 import { getSettings } from "./settings";
 import { priceSqlExpression } from "./pricing";
 import { slugify } from "./text";
+import { fitmentSearchText, type Fitment } from "./vehicles";
 import { cleanRow, type CleanRow, type MappedRow, type RowError } from "./import-rows";
 
 export const IMPORT_CHUNK_SIZE = 500;
@@ -42,17 +43,30 @@ async function resolveCategories(names: string[]): Promise<Map<string, string>> 
 /** Upserts one chunk of rows for a supplier in a single SQL statement. */
 export async function importChunk(supplierId: string, rows: MappedRow[], jobId: string | null = null) {
   const errors: RowError[] = [];
+  const carWarnings: RowError[] = []; // imported, but the car was not recognised
   const bySku = new Map<string, CleanRow>();
   for (const r of rows) {
     const res = cleanRow(r);
     if (!res.ok) errors.push(res.error);
-    else bySku.set(res.row.supplierSku, res.row); // duplicates in the same chunk: last one wins
+    else {
+      bySku.set(res.row.supplierSku, res.row); // duplicates in the same chunk: last one wins
+      for (const c of res.row.unknownCars) carWarnings.push({ row: r.row, message: `القطعة انضافت، بس السيارة غير معروفة: ${c}` });
+    }
   }
   const clean = [...bySku.values()];
   if (!clean.length) return { created: 0, updated: 0, skipped: errors.length, errors };
 
   const settings = await getSettings();
   const categories = await resolveCategories(clean.map((r) => r.category || ""));
+
+  // Cars from the file, or the ones already linked, also go into the search text.
+  const stored = await prisma.productFitment.findMany({
+    where: { product: { supplierId, supplierSku: { in: clean.filter((r) => !r.fitments).map((r) => r.supplierSku) } } },
+    select: { make: true, model: true, yearFrom: true, yearTo: true, product: { select: { supplierSku: true } } },
+  });
+  const storedBySku = new Map<string, Fitment[]>();
+  for (const { product, ...f } of stored) storedBySku.set(product.supplierSku, [...(storedBySku.get(product.supplierSku) ?? []), f]);
+  const carText = (r: CleanRow) => fitmentSearchText(r.fitments ?? storedBySku.get(r.supplierSku) ?? []);
 
   const cols = {
     id: clean.map(() => `p${randomUUID().replace(/-/g, "").slice(0, 24)}`),
@@ -67,7 +81,7 @@ export async function importChunk(supplierId: string, rows: MappedRow[], jobId: 
     stock: clean.map((r) => r.stock),
     descAr: clean.map((r) => r.descriptionAr),
     descEn: clean.map((r) => r.descriptionEn),
-    search: clean.map((r) => r.searchText),
+    search: clean.map((r) => [r.searchText, carText(r)].filter(Boolean).join(" ")),
     sell: clean.map((r) => (r.sellPrice === null ? null : r.sellPrice.toFixed(2))),
   };
 
@@ -121,6 +135,17 @@ export async function importChunk(supplierId: string, rows: MappedRow[], jobId: 
     cols.sell,
   );
 
+  const withCars = result.flatMap((r) => {
+    const fits = bySku.get(r.supplierSku)?.fitments;
+    return fits ? [{ productId: r.id, fits }] : [];
+  });
+  if (withCars.length) {
+    await prisma.$transaction([
+      prisma.productFitment.deleteMany({ where: { productId: { in: withCars.map((w) => w.productId) } } }),
+      prisma.productFitment.createMany({ data: withCars.flatMap((w) => w.fits.map((f) => ({ productId: w.productId, ...f }))), skipDuplicates: true }),
+    ]);
+  }
+
   // Attach image URLs to products that have no image yet.
   const imgPairs = result
     .map((r) => ({ productId: r.id, url: bySku.get(r.supplierSku)?.imageUrl }))
@@ -141,7 +166,7 @@ export async function importChunk(supplierId: string, rows: MappedRow[], jobId: 
     created,
     updated: result.length - created,
     skipped: errors.length + (rows.length - errors.length - clean.length),
-    errors,
+    errors: [...errors, ...carWarnings],
   };
 }
 

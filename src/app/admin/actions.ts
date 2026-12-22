@@ -12,6 +12,7 @@ import {
 import { clientIp, isLimited, recordAttempt } from "@/lib/rate-limit";
 import { getSettings } from "@/lib/settings";
 import { computePrice } from "@/lib/pricing";
+import { fitmentSearchText, parseFitments } from "@/lib/vehicles";
 import { buildSearchText, cleanMultiline, cleanString, normalizeOem, slugify } from "@/lib/text";
 import { repriceAll } from "@/lib/import";
 import { allowedType, deleteFile, MAX_UPLOAD_BYTES, saveFile } from "@/lib/storage";
@@ -63,6 +64,9 @@ export async function saveProduct(_: State, fd: FormData): Promise<State> {
   if (!nameAr) return { error: "الاسم بالعربي مطلوب." };
   if (cost === null || cost <= 0) return { error: "سعر التكلفة غير صالح." };
 
+  const cars = parseFitments(String(fd.get("fitments") || ""));
+  if (cars.unknown.length) return { error: `ما عرفت السيارة: ${cars.unknown.join("، ")}` };
+
   const supplierSku = str(fd, "supplierSku", 120) || oemNumber;
   const nameEn = opt(fd, "nameEn", 300);
   const brand = opt(fd, "brand", 80);
@@ -85,7 +89,7 @@ export async function saveProduct(_: State, fd: FormData): Promise<State> {
     price,
     stock,
     active: fd.get("active") === "on",
-    searchText: buildSearchText({
+    searchText: [buildSearchText({
       oemNumber,
       supplierSku,
       nameAr,
@@ -93,7 +97,7 @@ export async function saveProduct(_: State, fd: FormData): Promise<State> {
       brand,
       descriptionAr,
       descriptionEn,
-    }),
+    }), fitmentSearchText(cars.fitments)].filter(Boolean).join(" "),
   };
 
   const clash = await prisma.product.findFirst({
@@ -103,8 +107,8 @@ export async function saveProduct(_: State, fd: FormData): Promise<State> {
   if (clash) return { error: "يوجد منتج بنفس رمز المورد لنفس المورد." };
 
   const saved = id
-    ? await prisma.product.update({ where: { id }, data })
-    : await prisma.product.create({ data });
+    ? await prisma.product.update({ where: { id }, data: { ...data, fitments: { deleteMany: {}, create: cars.fitments } } })
+    : await prisma.product.create({ data: { ...data, fitments: { create: cars.fitments } } });
   revalidatePath("/admin/products");
   if (!id) redirect(`/admin/products/${saved.id}?created=1`);
   return { ok: "تم الحفظ" };

@@ -4,6 +4,8 @@ import { getDict, isLocale, pick, t } from "@/lib/i18n";
 import { prisma } from "@/lib/db";
 import { getBrands, searchProducts, storeCategories, type SearchParams } from "@/lib/products";
 import { ProductCard } from "@/components/store/ProductCard";
+import { VehiclePicker } from "@/components/store/VehiclePicker";
+import { findMake, findModel, vehicleName } from "@/lib/vehicles";
 import { FilterPanel } from "@/components/store/FilterPanel";
 import { Pagination } from "@/components/store/Pagination";
 
@@ -12,13 +14,25 @@ export const dynamic = "force-dynamic";
 type SP = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) || "";
 
+function carFrom(sp: SP) {
+  const make = findMake(one(sp.make));
+  if (!make) return undefined;
+  const model = findModel(make.slug, one(sp.model));
+  const year = Number(one(sp.year));
+  return { make: make.slug, model: model?.slug, year: year >= 1950 && year <= 2100 ? Math.floor(year) : undefined };
+}
+type Car = NonNullable<SearchParams["car"]>;
+const carLabel = (lang: "ar" | "en", c: Car) => [vehicleName(lang, c.make, c.model), c.year].filter(Boolean).join(" ");
+
 export async function generateMetadata({ params, searchParams }: PageProps<"/[lang]/search">): Promise<Metadata> {
   const { lang } = await params;
   if (!isLocale(lang)) return {};
   const dict = getDict(lang);
-  const q = one((await searchParams).q as string | undefined);
+  const sp = (await searchParams) as SP;
+  const q = one(sp.q);
+  const car = carFrom(sp);
   return {
-    title: q ? t(dict.search.resultsFor, { q: `\u2068${q}\u2069` }) : dict.search.allProducts,
+    title: q ? t(dict.search.resultsFor, { q: `\u2068${q}\u2069` }) : car ? t(dict.cars.partsFor, { car: carLabel(lang, car) }) : dict.search.allProducts,
     robots: q ? { index: false, follow: true } : undefined,
   };
 }
@@ -33,6 +47,7 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
     q: one(sp.q),
     category: one(sp.category) || undefined,
     brand: one(sp.brand) || undefined,
+    car: carFrom(sp),
     inStock: one(sp.stock) === "1",
     sort: (["relevance", "price_asc", "price_desc", "newest"] as const).find((s) => s === sortRaw),
     page: Number(one(sp.page)) || 1,
@@ -47,9 +62,11 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
     (query.category ? await prisma.category.findUnique({ where: { slug: query.category } }) : null);
   const title = query.q
     ? t(dict.search.resultsFor, { q: `\u2068${query.q}\u2069` }) // isolate: keeps part numbers in order inside Arabic
-    : currentCat
-      ? pick(lang, currentCat.nameAr, currentCat.nameEn)
-      : dict.search.allProducts;
+    : query.car
+      ? t(dict.cars.partsFor, { car: carLabel(lang, query.car) })
+      : currentCat
+        ? pick(lang, currentCat.nameAr, currentCat.nameEn)
+        : dict.search.allProducts;
 
   const hrefFor = (page: number) => {
     const u = new URLSearchParams();
@@ -59,6 +76,8 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
   };
 
   return (
+    <div className="space-y-6">
+    <VehiclePicker key={JSON.stringify(query.car ?? null)} tone="light" value={query.car} />
     <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
       <aside>
         <FilterPanel
@@ -67,6 +86,9 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
         >
         <form method="get" action={`/${lang}/search`} className="space-y-4">
           {query.q && <input type="hidden" name="q" value={query.q} />}
+          {query.car && <input type="hidden" name="make" value={query.car.make} />}
+          {query.car?.model && <input type="hidden" name="model" value={query.car.model} />}
+          {query.car?.year && <input type="hidden" name="year" value={query.car.year} />}
           <div>
             <label className="label" htmlFor="f-cat">
               {dict.search.category}
@@ -124,8 +146,8 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
         </div>
         {result.items.length === 0 ? (
           <div className="card p-10 text-center">
-            <p className="text-lg font-semibold">{dict.search.none}</p>
-            <p className="mt-2 text-sm text-muted">{dict.search.noneHint}</p>
+            <p className="text-lg font-semibold">{query.car && !query.q ? dict.cars.soon : dict.search.none}</p>
+            <p className="mt-2 text-sm text-muted">{query.car && !query.q ? dict.cars.soonHint : dict.search.noneHint}</p>
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
@@ -136,6 +158,7 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
         )}
         <Pagination page={result.page} pages={result.pages} hrefFor={hrefFor} dict={dict} />
       </section>
+    </div>
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { getDict, isLocale, pick, t } from "@/lib/i18n";
 import { formatSar } from "@/lib/format";
 import { getProduct, isAvailable, sameOem } from "@/lib/products";
 import { getSettings } from "@/lib/settings";
+import { fitmentLabel } from "@/lib/vehicles";
 import { siteUrl } from "@/lib/site";
 import { searchableDescription } from "@/lib/text";
 import { whatsappLink } from "@/lib/phone";
@@ -111,6 +112,18 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/p/[id]"
               <div className="flex justify-between gap-4 p-3">
                 <dt className="text-muted">{dict.product.category}</dt>
                 <dd className="font-medium">{pick(lang, p.category.nameAr, p.category.nameEn)}</dd>
+              </div>
+            )}
+            {p.fitments.length > 0 && (
+              <div className="flex justify-between gap-4 p-3">
+                <dt className="shrink-0 text-muted">{dict.cars.fits}</dt>
+                <dd className="space-y-1 text-end font-medium">
+                  {p.fitments.map((f) => (
+                    <Link key={f.id} href={`/${lang}/search?make=${f.make}&model=${f.model}`} className="block hover:text-signal-dark hover:underline">
+                      {fitmentLabel(lang, f)}
+                    </Link>
+                  ))}
+                </dd>
               </div>
             )}
           </dl>

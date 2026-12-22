@@ -72,9 +72,11 @@ export default async function StoreLayout({ children, params }: LayoutProps<"/[l
                   <CartBadge />
                 </nav>
               </div>
-              {categories.length > 0 && (
-                <div className="border-t border-white/10">
+              <div className="border-t border-white/10">
                   <div className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 py-2 text-sm text-white/80 [scrollbar-width:none]">
+                    <Link href={`/${lang}/cars`} className="shrink-0 rounded-md px-2.5 py-1 font-semibold text-white hover:bg-white/10">
+                      {dict.cars.title}
+                    </Link>
                     {categories.map((c) => (
                       <Link
                         key={c.id}
@@ -85,8 +87,7 @@ export default async function StoreLayout({ children, params }: LayoutProps<"/[l
                       </Link>
                     ))}
                   </div>
-                </div>
-              )}
+              </div>
             </header>
 
             <main className="mx-auto min-h-[60vh] max-w-7xl px-4 py-6 md:py-8">{children}</main>

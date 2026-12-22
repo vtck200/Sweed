@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/db";
+import { MAKES } from "@/lib/vehicles";
 import { siteUrl } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +17,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const cats = await prisma.category.findMany({ where: { products: { some: { active: true } } }, select: { slug: true } });
   return [
     ...["ar", "en"].map((l) => ({ url: `${base}/${l}`, changeFrequency: "daily" as const, priority: 1 })),
+    ...["ar", "en"].flatMap((l) => [`${base}/${l}/cars`, ...MAKES.map((m) => `${base}/${l}/cars/${m.slug}`)]).map((url) => ({ url })),
     ...cats.flatMap((c) => ["ar", "en"].map((l) => ({ url: `${base}/${l}/search?category=${encodeURIComponent(c.slug)}` }))),
     ...products.flatMap((p) => ["ar", "en"].map((l) => ({ url: `${base}/${l}/p/${p.id}`, lastModified: p.updatedAt }))),
   ];

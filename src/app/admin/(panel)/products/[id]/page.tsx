@@ -13,7 +13,7 @@ export default async function EditProduct({ params, searchParams }: PageProps<"/
   const { id } = await params;
   const sp = await searchParams;
   const [product, suppliers, categories, settings] = await Promise.all([
-    prisma.product.findUnique({ where: { id }, include: { images: { orderBy: { sortOrder: "asc" } }, _count: { select: { orderItems: true } } } }),
+    prisma.product.findUnique({ where: { id }, include: { fitments: { orderBy: [{ make: "asc" }, { model: "asc" }, { yearFrom: "asc" }] }, images: { orderBy: { sortOrder: "asc" } }, _count: { select: { orderItems: true } } } }),
     prisma.supplier.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
     prisma.category.findMany({ orderBy: { nameAr: "asc" }, select: { id: true, nameAr: true } }),
     getSettings(),

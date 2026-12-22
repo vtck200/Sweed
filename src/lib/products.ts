@@ -10,6 +10,7 @@ export type SearchParams = {
   q?: string;
   category?: string; // slug
   brand?: string;
+  car?: { make: string; model?: string; year?: number };
   inStock?: boolean;
   sort?: "relevance" | "price_asc" | "price_desc" | "newest";
   page?: number;
@@ -52,6 +53,12 @@ export async function searchProducts(params: SearchParams) {
   }
   if (params.category) and.push({ category: { slug: params.category } });
   if (params.brand) and.push({ brand: { equals: params.brand, mode: "insensitive" } });
+  if (params.car) {
+    const { make, model, year } = params.car;
+    and.push({
+      fitments: { some: { make, ...(model ? { model } : {}), ...(year ? { yearFrom: { lte: year }, yearTo: { gte: year } } : {}) } },
+    });
+  }
   if (params.inStock) and.push({ OR: [{ stock: null }, { stock: { gt: 0 } }] });
   if (and.length) where.AND = and;
 
@@ -136,6 +143,7 @@ export async function getProduct(id: string) {
     include: {
       images: { orderBy: { sortOrder: "asc" } },
       category: true,
+      fitments: { orderBy: [{ make: "asc" }, { model: "asc" }, { yearFrom: "asc" }] },
     },
   });
 }

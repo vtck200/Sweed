@@ -8,6 +8,10 @@ export const FIELDS = [
   { key: "sellPrice", label: "سعر البيع (اختياري)", required: false },
   { key: "brand", label: "الماركة", required: false },
   { key: "category", label: "القسم", required: false },
+  { key: "fits", label: "السيارات المناسبة (هوندا أكورد 2018-2022)", required: false },
+  { key: "carMake", label: "شركة السيارة", required: false },
+  { key: "carModel", label: "موديل السيارة", required: false },
+  { key: "carYears", label: "سنة الصنع", required: false },
   { key: "stock", label: "الكمية / المخزون", required: false },
   { key: "supplierSku", label: "كود المورد (SKU)", required: false },
   { key: "imageUrl", label: "رابط الصورة", required: false },
@@ -23,6 +27,10 @@ const SYNONYMS: Record<FieldKey, string[]> = {
   nameAr: ["الاسم", "اسم", "اسم القطعه", "اسم الصنف", "الصنف", "البيان", "الوصف عربي", "name ar", "arabic name", "name_ar"],
   nameEn: ["name", "name en", "english name", "part name", "item name", "item", "description", "desc", "name_en", "الاسم بالانجليزي", "الاسم انجليزي"],
   brand: ["brand", "make", "manufacturer", "maker", "الماركه", "الماركة", "الشركه", "الشركة", "الصانع", "المصنع", "بلد الصنع"],
+  fits: ["السيارات المناسبه", "السيارات", "fits", "fitment", "fitments", "vehicles", "التوافق", "متوافق مع"],
+  carMake: ["شركه السياره", "car make", "vehicle make", "car brand"],
+  carModel: ["موديل السياره", "نوع المركبه", "نوع السياره", "المركبه", "السياره", "car model", "vehicle model", "model", "الموديل"],
+  carYears: ["سنه الصنع", "سنه الموديل", "السنه", "السنوات", "year", "years", "model year"],
   category: ["category", "group", "type", "القسم", "الفئه", "التصنيف", "المجموعه", "النوع"],
   cost: ["cost", "price", "unit price", "net price", "wholesale", "dealer price", "سعر", "السعر", "التكلفه", "سعر التكلفه", "سعر الجمله", "سعر الوحده"],
   sellPrice: ["سعر البيع", "selling price", "sell price", "retail price", "retail", "سعر المستهلك", "سعر التجزئه"],
@@ -62,8 +70,8 @@ export function autoMap(headers: string[], sample: unknown[][]): Partial<Record<
   return map;
 }
 
-export const TEMPLATE_HEADERS = ["رقم القطعة", "اسم القطعة", "الاسم بالانجليزي", "الماركة", "القسم", "سعر التكلفة", "الكمية", "كود المورد", "رابط الصورة", "الوصف"];
+export const TEMPLATE_HEADERS = ["رقم القطعة", "اسم القطعة", "الاسم بالانجليزي", "الماركة", "القسم", "سعر التكلفة", "الكمية", "كود المورد", "رابط الصورة", "الوصف", "السيارات المناسبة"];
 export const TEMPLATE_ROWS = [
-  ["04152-YZZA1", "فلتر زيت تويوتا", "Toyota Oil Filter", "TOYOTA", "فلاتر", "18.50", "40", "TY-04152", "", "فلتر زيت أصلي لمحركات تويوتا 2.0-3.5"],
-  ["04465-0K240", "فحمات فرامل أمامية هايلكس", "Front Brake Pads Hilux", "TOYOTA", "فرامل", "145", "12", "TY-04465", "", ""],
+  ["04152-YZZA1", "فلتر زيت تويوتا", "Toyota Oil Filter", "TOYOTA", "فلاتر", "18.50", "40", "TY-04152", "", "فلتر زيت أصلي لمحركات تويوتا 2.0-3.5", "تويوتا كامري 2007-2011; تويوتا راف فور 2006-2012"],
+  ["04465-0K240", "فحمات فرامل أمامية هايلكس", "Front Brake Pads Hilux", "TOYOTA", "فرامل", "145", "12", "TY-04465", "", "", "تويوتا هايلكس 2005-2015"],
 ];

@@ -1,5 +1,7 @@
 import { ActionForm } from "@/components/admin/ActionForm";
 import { Check, Field } from "@/components/admin/ui";
+import { FitmentEditor } from "@/components/admin/FitmentEditor";
+import type { Fitment } from "@/lib/vehicles";
 import { saveProduct } from "../../actions";
 
 type P = {
@@ -17,6 +19,7 @@ type P = {
   descriptionAr?: string | null;
   descriptionEn?: string | null;
   active?: boolean;
+  fitments?: Fitment[];
 };
 
 export function ProductForm({
@@ -65,6 +68,7 @@ export function ProductForm({
           hint={computedPrice !== undefined ? `السعر حسب نسبة الربح: ${computedPrice} ر.س. السعر المخصص يرجع حسب النسبة إذا استوردت ملف المورد من جديد أو غيّرت نسبة الربح.` : "إذا تركته فاضي يُحسب من نسبة الربح."}
         />
       </div>
+      <FitmentEditor initial={product.fitments ?? []} />
       <div>
         <label className="label" htmlFor="f-descriptionAr">الوصف بالعربي</label>
         <p className="mb-1.5 text-xs text-muted">ابدأ السطر بـ • عشان يطلع كقائمة، والسطر اللي فوق القائمة يصير عنوان. البحث يقرأ أول سطر فقط.</p>

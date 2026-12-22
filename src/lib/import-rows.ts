@@ -1,4 +1,5 @@
 // Pure row cleaning for imports (no database access; unit-tested).
+import { parseFitments, type Fitment } from "./vehicles";
 import { buildSearchText, cleanMultiline, cleanString, normalizeOem, toWesternDigits } from "./text";
 
 /** Row after the admin mapped the file's columns (done in the browser). */
@@ -16,6 +17,10 @@ export type MappedRow = {
   descriptionAr?: unknown;
   descriptionEn?: unknown;
   imageUrl?: unknown;
+  fits?: unknown; // "هوندا أكورد 2018-2022", several separated by ; or new lines
+  carMake?: unknown;
+  carModel?: unknown;
+  carYears?: unknown;
 };
 
 export type CleanRow = {
@@ -33,6 +38,8 @@ export type CleanRow = {
   descriptionEn: string | null;
   imageUrl: string | null;
   searchText: string;
+  fitments: Fitment[] | null; // null: the file says nothing about cars, keep what is stored
+  unknownCars: string[];
 };
 
 export type RowError = { row: number; message: string };
@@ -69,6 +76,9 @@ export function cleanRow(r: MappedRow): { ok: true; row: CleanRow } | { ok: fals
   if (sell !== null && (sell <= 0 || sell > 10_000_000)) return { ok: false, error: { row: r.row, message: "سعر البيع غير صالح" } };
   const descriptionAr = cleanMultiline(r.descriptionAr).slice(0, 5000) || null;
   const descriptionEn = cleanMultiline(r.descriptionEn).slice(0, 5000) || null;
+  const single = [r.carMake, r.carModel, r.carYears].map(cleanString).filter(Boolean).join(" ");
+  const fitsRaw = [cleanMultiline(r.fits), cleanString(r.carModel) ? single : ""].filter(Boolean).join("\n").slice(0, 5000);
+  const cars = fitsRaw ? parseFitments(fitsRaw) : null;
   const imageRaw = cleanString(r.imageUrl);
   const imageUrl = /^https?:\/\/\S+$/i.test(imageRaw) ? imageRaw.slice(0, 1000) : null;
 
@@ -88,6 +98,8 @@ export function cleanRow(r: MappedRow): { ok: true; row: CleanRow } | { ok: fals
       descriptionAr,
       descriptionEn,
       imageUrl,
+      fitments: cars && cars.fitments.length ? cars.fitments : null,
+      unknownCars: cars?.unknown ?? [],
       searchText: buildSearchText({
         oemNumber,
         supplierSku,

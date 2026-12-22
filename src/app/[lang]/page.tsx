@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { getDict, isLocale, pick } from "@/lib/i18n";
 import { latestProducts, storeCategories } from "@/lib/products";
 import { SearchBox } from "@/components/store/SearchBox";
+import { VehiclePicker } from "@/components/store/VehiclePicker";
+import { MAKES, POPULAR, findMake } from "@/lib/vehicles";
 import { ProductCard } from "@/components/store/ProductCard";
 
 export const dynamic = "force-dynamic";
@@ -37,6 +39,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
           <h1 className="text-3xl font-bold leading-tight md:text-5xl">{dict.home.heroTitle}</h1>
           <p className="text-base text-white/75 md:text-lg">{dict.home.heroText}</p>
           <SearchBox dict={dict} locale={lang} size="lg" />
+          <VehiclePicker />
           <p className="text-sm text-white/60">
             {lang === "ar" ? "أمثلة:" : "Try:"}{" "}
             {[...new Set(latest.map((p) => p.oemNumber)), lang === "ar" ? "فحمات" : "brake pads"].slice(-3).map((ex) => (
@@ -49,6 +52,24 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
               </Link>
             ))}
           </p>
+        </div>
+      </section>
+
+      <section aria-labelledby="makes" className="space-y-4">
+        <div className="flex items-baseline justify-between">
+          <h2 id="makes" className="text-xl font-bold">
+            {dict.cars.shopByMake}
+          </h2>
+          <Link href={`/${lang}/cars`} className="text-sm font-medium text-signal-dark hover:underline">
+            {dict.cars.allMakes} ({MAKES.length})
+          </Link>
+        </div>
+        <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+          {POPULAR.map((s) => findMake(s)!).map((m) => (
+            <Link key={m.slug} href={`/${lang}/cars/${m.slug}`} className="card p-4 text-center font-semibold transition hover:border-signal hover:text-signal-dark">
+              {m[lang]}
+            </Link>
+          ))}
         </div>
       </section>
 
