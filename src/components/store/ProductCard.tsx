@@ -46,8 +46,8 @@ export function ProductCard({
         )}
       </div>
       <div className="flex flex-1 flex-col gap-1.5 border-t border-line p-3">
-        <div className="flex items-center justify-between gap-2 text-xs text-muted">
-          <span className="oem truncate">{p.oemNumber}</span>
+        <div className="flex flex-wrap items-center justify-between gap-x-2 text-xs text-muted">
+          <span className="oem max-w-full break-all">{p.oemNumber}</span>
           {p.brand && <span className="shrink-0 font-medium text-ink-2">{p.brand}</span>}
         </div>
         <h3 className="line-clamp-2 text-sm font-medium leading-snug group-hover:text-signal-dark">{name}</h3>
