@@ -11,7 +11,7 @@ import { CartBadge } from "@/components/store/CartBadge";
 import { MyCarLink } from "@/components/store/MyCar";
 import { MyCarProvider } from "@/components/store/MyCarProvider";
 import { LangSwitch } from "@/components/store/LangSwitch";
-import { SearchBox } from "@/components/store/SearchBox";
+import { HeaderSearch } from "@/components/store/HeaderSearch";
 import { Logo } from "@/components/Logo";
 import { storeCategories } from "@/lib/products";
 import { siteUrl } from "@/lib/site";
@@ -61,9 +61,7 @@ export default async function StoreLayout({ children, params }: LayoutProps<"/[l
                 <Link href={`/${lang}`} className="shrink-0" aria-label={dict.brand.name}>
                   <Logo name={dict.brand.name} />
                 </Link>
-                <div className="order-last w-full md:order-none md:max-w-xl md:flex-1">
-                  <SearchBox dict={dict} locale={lang} />
-                </div>
+                <HeaderSearch />
                 <nav className="ms-auto flex items-center gap-1">
                   <Suspense fallback={null}>
                     <LangSwitch />
@@ -96,9 +94,12 @@ export default async function StoreLayout({ children, params }: LayoutProps<"/[l
               </div>
             </header>
 
-            <main className="mx-auto min-h-[60vh] max-w-7xl px-4 py-6 md:py-8">{children}</main>
+            {/* A page whose root has data-wide lays out its own full-width sections */}
+            <main className="mx-auto mb-12 min-h-[60vh] max-w-7xl px-4 py-6 has-[>[data-wide]]:mb-0 has-[>[data-wide]]:max-w-none has-[>[data-wide]]:p-0 md:py-8">
+              {children}
+            </main>
 
-            <footer className="mt-12 border-t border-line bg-card">
+            <footer className="border-t border-line bg-card">
               <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 text-sm md:grid-cols-3">
                 <div className="space-y-2">
                   <Logo name={dict.brand.name} />

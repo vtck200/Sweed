@@ -24,7 +24,7 @@ export function SearchBox({
         placeholder={dict.search.placeholder}
         autoComplete="off"
         enterKeyHint="search"
-        className={`w-full rounded-lg border border-transparent bg-white text-ink outline-none placeholder:text-muted/80 focus:border-signal focus:ring-2 focus:ring-signal/20 ${
+        className={`w-full text-ellipsis rounded-lg border border-transparent bg-white text-ink outline-none placeholder:text-muted/80 focus:border-signal focus:ring-2 focus:ring-signal/20 ${
           lg ? "px-4 py-3.5 text-base" : "px-3 py-2 text-sm"
         }`}
       />
