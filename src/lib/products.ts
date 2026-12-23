@@ -238,3 +238,13 @@ export async function sameOem(oemNormalized: string, excludeId: string) {
     take: 8,
   });
 }
+
+/** Models of a make that have at least one part shown in the store, priced or not. */
+export async function modelsWithParts(make: string): Promise<Set<string>> {
+  const rows = await prisma.productFitment.findMany({
+    where: { make, product: { active: true } },
+    distinct: ["model"],
+    select: { model: true },
+  });
+  return new Set(rows.map((r) => r.model));
+}

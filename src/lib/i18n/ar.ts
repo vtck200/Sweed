@@ -56,6 +56,8 @@ export const ar = {
     shopByMake: "تسوّق حسب شركة السيارة",
     allMakes: "كل الشركات",
     chooseCar: "اختر مركبتك",
+    hasParts: "فيها قطع",
+    otherModels: "مركبات ما نزلت قطعها للحين",
     partsFor: "قطع {car}",
     soon: "قطع هذي السيارة ما نزلت إلى الآن، وبتنضاف قريب.",
     soonHint: "إذا عندك رقم القطعة، جرّب تبحث فيه.",
@@ -200,6 +202,9 @@ export const ar = {
     uploading: "جاري الرفع…",
     receiptUploaded: "استلمنا الإيصال، وبنراجعه ونأكد طلبك.",
     receiptError: "الملف لازم يكون صورة أو PDF وأقل من 4 ميجا.",
+    progress: "مراحل الطلب",
+    stepDone: "تم",
+    steps: { paid: "تم الدفع", preparing: "التجهيز", shipping: "الشحن", delivered: "التسليم" },
     statuses: {
       PENDING_PAYMENT: "بانتظار الدفع",
       AWAITING_TRANSFER: "بانتظار التحويل",
