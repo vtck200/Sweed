@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getDict, isLocale, pick } from "@/lib/i18n";
-import { latestProducts, storeCategories } from "@/lib/products";
+import { getDict, isLocale, pick, t } from "@/lib/i18n";
+import { latestProducts, searchProducts, storeCategories } from "@/lib/products";
+import { myCarHref, myCarLabel } from "@/lib/my-car";
+import { getMyCar } from "@/lib/my-car-cookie";
 import { SearchBox } from "@/components/store/SearchBox";
-import { VehiclePicker } from "@/components/store/VehiclePicker";
+import { MyCarPanel } from "@/components/store/MyCar";
 import { MAKES, POPULAR, findMake } from "@/lib/vehicles";
 import { ProductCard } from "@/components/store/ProductCard";
 
@@ -13,9 +15,11 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
   const dict = getDict(lang);
-  const [categories, latest] = await Promise.all([
+  const myCar = await getMyCar();
+  const [categories, latest, carParts] = await Promise.all([
     storeCategories(),
     latestProducts(8),
+    myCar && searchProducts({ car: myCar }),
   ]);
 
   const steps = [
@@ -39,7 +43,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
           <h1 className="text-3xl font-bold leading-tight md:text-5xl">{dict.home.heroTitle}</h1>
           <p className="text-base text-ink-2 md:text-lg">{dict.home.heroText}</p>
           <SearchBox dict={dict} locale={lang} size="lg" />
-          <VehiclePicker tone="light" />
+          <MyCarPanel />
           <p className="text-sm text-ink-2">
             {lang === "ar" ? "أمثلة:" : "Try:"}{" "}
             {[...new Set(latest.map((p) => p.oemNumber)), lang === "ar" ? "فحمات" : "brake pads"].slice(-3).map((ex) => (
@@ -54,6 +58,33 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
           </p>
         </div>
       </section>
+
+      {myCar && carParts && (
+        <section aria-labelledby="my-car" className="space-y-4">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 id="my-car" className="text-xl font-bold">
+              {t(dict.cars.partsFor, { car: myCarLabel(lang, myCar) })}
+            </h2>
+            {carParts.total > 0 && (
+              <Link href={myCarHref(lang, myCar)} className="shrink-0 text-sm font-medium text-signal-dark hover:underline">
+                {dict.home.viewAll} ({carParts.total})
+              </Link>
+            )}
+          </div>
+          {carParts.total > 0 ? (
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+              {carParts.items.slice(0, 8).map((p) => (
+                <ProductCard key={p.id} p={p} dict={dict} locale={lang} />
+              ))}
+            </div>
+          ) : (
+            <div className="card p-6 text-center">
+              <p className="font-semibold">{dict.cars.soon}</p>
+              <p className="mt-2 text-sm text-muted">{dict.cars.soonHint}</p>
+            </div>
+          )}
+        </section>
+      )}
 
       <section aria-labelledby="makes" className="space-y-4">
         <div className="flex items-baseline justify-between">
