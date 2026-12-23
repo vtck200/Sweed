@@ -86,9 +86,9 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
   );
 
   return (
-    <div className="space-y-6">
-    <VehiclePicker key={JSON.stringify(query.car ?? null)} tone="light" value={query.car} />
-    <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
+    <div className="space-y-3 sm:space-y-6">
+    <VehiclePicker key={JSON.stringify(query.car ?? null)} tone="light" value={query.car} collapse />
+    <div className="grid gap-5 sm:gap-6 lg:grid-cols-[240px_1fr]">
       <aside>
         <FilterPanel
           title={dict.search.filters}
