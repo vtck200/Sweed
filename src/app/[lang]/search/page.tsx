@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getDict, isLocale, pick, t } from "@/lib/i18n";
 import { prisma } from "@/lib/db";
-import { getBrands, searchProducts, storeCategories, type SearchParams } from "@/lib/products";
+import { getBrands, searchProducts, storeCategories, type ProductCardData, type SearchParams } from "@/lib/products";
 import { ProductCard } from "@/components/store/ProductCard";
 import { VehiclePicker } from "@/components/store/VehiclePicker";
 import { findMake, findModel, vehicleName } from "@/lib/vehicles";
@@ -74,6 +74,14 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
     if (page > 1) u.set("page", String(page));
     return `/${lang}/search?${u.toString()}`;
   };
+
+  const grid = (items: ProductCardData[]) => (
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
+      {items.map((p) => (
+        <ProductCard key={p.id} p={p} dict={dict} locale={lang} exact={result.exactIds.has(p.id)} />
+      ))}
+    </div>
+  );
 
   return (
     <div className="space-y-6">
@@ -148,16 +156,25 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
           <p className="mb-4 text-sm text-muted">{t(dict.search.corrected, { q: `\u2068${result.corrected}\u2069` })}</p>
         )}
         {result.items.length === 0 ? (
-          <div className="card p-10 text-center">
+          <div className="card p-6 text-center md:p-8">
             <p className="text-lg font-semibold">{query.car && !query.q ? dict.cars.soon : dict.search.none}</p>
             <p className="mt-2 text-sm text-muted">{query.car && !query.q ? dict.cars.soonHint : dict.search.noneHint}</p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
-            {result.items.map((p) => (
-              <ProductCard key={p.id} p={p} dict={dict} locale={lang} exact={result.exactIds.has(p.id)} />
-            ))}
-          </div>
+          grid(result.items)
+        )}
+        {result.closest.length > 0 && (
+          <section className="mt-8">
+            <h2 className="text-lg font-bold">{dict.search.closest}</h2>
+            <p className="mb-3 mt-1 text-sm text-muted">{dict.search.closestHint}</p>
+            {grid(result.closest)}
+          </section>
+        )}
+        {result.others.length > 0 && (
+          <section className="mt-8">
+            <h2 className="mb-3 text-lg font-bold">{dict.search.others}</h2>
+            {grid(result.others)}
+          </section>
         )}
         <Pagination page={result.page} pages={result.pages} hrefFor={hrefFor} dict={dict} />
       </section>
