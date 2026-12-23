@@ -329,14 +329,9 @@ export function correctSpelling(query: string, vocabulary: Vocabulary, guess = f
   const known = typed.map(isKnown);
   const sure = !guess && !typed.some((w, i) => known[i] && wordWeight(w) >= 1);
 
-  function fix(word: string): string[] {
-    const bare = withoutArticle(word);
-    // Two words written as one.
-    for (let i = 3; i <= bare.length - 3; i++) {
-      const [first, second] = [bare.slice(0, i), withoutArticle(bare.slice(i))];
-      if (isWord(first) && isWord(second)) return [first, second];
-    }
-    let best = { word, distance: Infinity, sameStart: false, uses: -1 };
+  /** The word most likely meant, or null when nothing is close enough. */
+  function nearest(bare: string): string | null {
+    let best = { word: "", distance: Infinity, sameStart: false, uses: -1 };
     for (const candidate of candidates) {
       if (Math.abs(candidate.length - bare.length) > 3) continue;
       const { uses = 0, isPart = false } = vocabulary.get(candidate) ?? {};
@@ -352,12 +347,24 @@ export function correctSpelling(query: string, vocabulary: Vocabulary, guess = f
         best.distance - distance || Number(uses > 0) - Number(best.uses > 0) || Number(sameStart) - Number(best.sameStart) || uses - best.uses;
       if (better > 0) best = { word: candidate, distance, sameStart, uses };
     }
-    if (best.word !== word) return [best.word];
-    // Two words written as one, with one of them misspelled ("صدامكمري", "landcruser").
+    return best.word || null;
+  }
+
+  function fix(word: string): string[] {
+    const bare = withoutArticle(word);
+    // Two words written as one ("فلترزيت").
+    for (let i = 3; i <= bare.length - 3; i++) {
+      const [first, second] = [bare.slice(0, i), withoutArticle(bare.slice(i))];
+      if (isWord(first) && isWord(second)) return [first, second];
+    }
+    const best = nearest(bare);
+    if (best) return [best];
+    // Two words written as one, and one of them misspelled ("صدامكمري", "landcruser").
     for (let i = 4; i <= bare.length - 4; i++) {
       const [first, second] = [bare.slice(0, i), bare.slice(i)];
-      const [start, end] = [isWord(first) ? [first] : fix(first), isWord(second) ? [second] : fix(second)];
-      if ((start[0] === first) !== (end[0] === second) && (isWord(first) || isWord(second))) return [...start, ...end];
+      const start = isWord(first) ? first : isWord(second) && nearest(first);
+      const end = isWord(second) ? second : isWord(first) && nearest(second);
+      if (start && end) return [start, end];
     }
     return [word];
   }

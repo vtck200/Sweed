@@ -92,4 +92,7 @@ describe("spelling", () => {
   it("leaves numbers and unrelated words alone", () => {
     for (const q of ["2019", "زرافة", "قهوة", "؟؟"]) expect(fix(q)).toBeNull();
   });
+  it("stays fast on very long words", () => {
+    for (const q of ["فلتر".repeat(25), "a".repeat(100)]) expect(fix(q)).toBeNull();
+  });
 });
