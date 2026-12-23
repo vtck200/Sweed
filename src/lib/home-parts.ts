@@ -1,5 +1,5 @@
 // Home page: the parts offered in the "my car is…" sentence and the photo of each category.
-// Photos are cut-outs of real catalogue photos, in public/home.
+// Photos are cut-outs of real catalogue photos, in public/home. Oils have no photo in the catalogue, so theirs is a drawing.
 
 /** `label` completes the sentence; `q` is what gets searched (empty: every part for the car). */
 export type SentencePart = { id: string; photo: string; label: { ar: string; en: string }; q: { ar: string; en: string } };
@@ -30,18 +30,21 @@ export const SENTENCE_PARTS: SentencePart[] = [
   { id: "any", photo: photo("alternator"), label: { ar: "أي قطعة", en: "any part" }, q: { ar: "", en: "" } },
 ];
 
+/** By category slug. */
 const CATEGORY_PHOTOS: Record<string, string> = {
-  "شمعات-واسطبات": "headlight",
-  "صدامات-وشبوك": "grille",
-  "كبوت-ورفارف": "fender",
-  "فرامل": "brake-pads",
-  "فلاتر": "cabin-filter",
-  "فلاتر-h": "cabin-filter",
-  "كهرباء-واشعال": "alternator",
-  "محرك": "belt",
-  "تبريد": "compressor",
-  "تعليق-ومحاور": "shock",
+  "شمعات-واسطبات": photo("headlight"),
+  "صدامات-وشبوك": photo("grille"),
+  "كبوت-ورفارف": photo("fender"),
+  "فرامل": photo("brake-pads"),
+  "فلاتر": photo("cabin-filter"),
+  "فلاتر-h": photo("cabin-filter"),
+  "كهرباء-واشعال": photo("alternator"),
+  "محرك": photo("belt"),
+  "تبريد": photo("compressor"),
+  "تعليق-ومحاور": photo("shock"),
+  "مساحات": photo("wiper"),
+  "زيوت-وسوايل": "/home/oil.svg",
 };
 
 /** A category added later has no photo here, and its card shows the plain part icon. */
-export const categoryPhoto = (slug: string) => (CATEGORY_PHOTOS[slug] ? photo(CATEGORY_PHOTOS[slug]) : null);
+export const categoryPhoto = (slug: string) => CATEGORY_PHOTOS[slug] ?? null;
