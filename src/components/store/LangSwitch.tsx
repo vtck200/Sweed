@@ -16,7 +16,7 @@ export function LangSwitch() {
       onClick={() => {
         document.cookie = `lang=${other}; path=/; max-age=31536000; samesite=lax`;
       }}
-      className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-white/10"
+      className="rounded-lg px-2 py-2 text-sm font-medium hover:bg-white/10 md:px-3"
       lang={other}
     >
       {dict.nav.language}

@@ -12,7 +12,7 @@ export default async function AdminLogin() {
     <div className="flex min-h-dvh items-center justify-center p-4">
       <div className="card w-full max-w-sm space-y-6 p-8">
         <div className="space-y-2 text-center">
-          <Logo name="سويد" className="justify-center" />
+          <Logo lang="ar" className="mx-auto h-14" />
           <h1 className="text-lg font-bold">لوحة التحكم</h1>
         </div>
         {configured ? (

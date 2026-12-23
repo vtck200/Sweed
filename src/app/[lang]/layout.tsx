@@ -59,7 +59,7 @@ export default async function StoreLayout({ children, params }: LayoutProps<"/[l
             <header className="bg-ink text-white">
               <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3">
                 <Link href={`/${lang}`} className="shrink-0" aria-label={dict.brand.name}>
-                  <Logo name={dict.brand.name} />
+                  <Logo lang={lang} className="h-8 md:h-10" />
                 </Link>
                 <HeaderSearch />
                 <nav className="ms-auto flex items-center gap-1">
@@ -68,7 +68,7 @@ export default async function StoreLayout({ children, params }: LayoutProps<"/[l
                   </Suspense>
                   <Link
                     href={signedIn ? `/${lang}/account` : `/${lang}/login`}
-                    className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-white/10"
+                    className="rounded-lg px-2 py-2 text-sm font-medium hover:bg-white/10 md:px-3"
                   >
                     {signedIn ? dict.nav.account : dict.nav.login}
                   </Link>
@@ -102,7 +102,7 @@ export default async function StoreLayout({ children, params }: LayoutProps<"/[l
             <footer className="border-t border-line bg-card">
               <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 text-sm md:grid-cols-3">
                 <div className="space-y-2">
-                  <Logo name={dict.brand.name} />
+                  <Logo lang={lang} />
                   <p className="text-muted">{dict.brand.tagline}</p>
                 </div>
                 <div className="space-y-2">

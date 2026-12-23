@@ -20,7 +20,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       <aside className="bg-ink p-3 text-white lg:sticky lg:top-0 lg:h-dvh">
         <div className="mb-3 flex items-center justify-between gap-2 px-2 py-2">
           <Link href="/admin" className="flex items-center gap-2 font-bold">
-            <LogoMark className="h-7 w-7" /> لوحة سويد
+            <LogoMark className="h-8" /> لوحة سويد
           </Link>
           <Link href="/ar" target="_blank" className="text-xs text-white/60 hover:text-white">
             المتجر ↗
