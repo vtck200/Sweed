@@ -1,15 +1,39 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
 import { getDict, isLocale, pick, t } from "@/lib/i18n";
-import { latestProducts, searchProducts, storeCategories } from "@/lib/products";
-import { myCarHref, myCarLabel } from "@/lib/my-car";
+import { latestProducts, searchProducts, storeCategories, type ProductCardData } from "@/lib/products";
+import { categoryPhoto } from "@/lib/home-parts";
+import { myCarHref, myCarLabel, serializeCar } from "@/lib/my-car";
 import { getMyCar } from "@/lib/my-car-cookie";
+import { CarSentence } from "@/components/store/CarSentence";
 import { SearchBox } from "@/components/store/SearchBox";
-import { MyCarPanel } from "@/components/store/MyCar";
 import { MAKES, POPULAR, findMake } from "@/lib/vehicles";
-import { ProductCard } from "@/components/store/ProductCard";
+import { ProductCard, ProductImage } from "@/components/store/ProductCard";
 
 export const dynamic = "force-dynamic";
+
+/** A full-width band with its content lined up with the header. */
+function Band({ className = "", labelledBy, children }: { className?: string; labelledBy?: string; children: ReactNode }) {
+  return (
+    <section aria-labelledby={labelledBy} className={className}>
+      <div className="mx-auto max-w-7xl space-y-6 px-4 py-10 md:py-13">{children}</div>
+    </section>
+  );
+}
+
+function BandTitle({ id, children, more }: { id: string; children: ReactNode; more?: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+      <h2 id={id} className="text-2xl font-bold md:text-[1.75rem]">
+        {children}
+      </h2>
+      {more}
+    </div>
+  );
+}
+
+const moreLink = "shrink-0 text-sm font-medium text-signal-dark hover:underline";
 
 export default async function Home({ params }: PageProps<"/[lang]">) {
   const { lang } = await params;
@@ -27,87 +51,140 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
     [dict.home.how2, dict.home.how2Text],
     [dict.home.how3, dict.home.how3Text],
   ];
+  const cards = (items: ProductCardData[]) => (
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
+      {items.map((p) => (
+        <ProductCard key={p.id} p={p} dict={dict} locale={lang} />
+      ))}
+    </div>
+  );
 
   return (
-    <div className="space-y-12">
-      <section className="relative overflow-hidden rounded-2xl bg-line/70 px-6 py-10 text-ink md:px-12 md:py-16">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -end-24 -top-24 h-80 w-80 rounded-full border-[40px] border-white/60"
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -bottom-32 end-40 h-64 w-64 rounded-full border-[28px] border-white/50"
-        />
-        <div className="relative max-w-2xl space-y-5">
-          <h1 className="text-3xl font-bold leading-tight md:text-5xl">{dict.home.heroTitle}</h1>
-          <p className="text-base text-ink-2 md:text-lg">{dict.home.heroText}</p>
-          <SearchBox dict={dict} locale={lang} size="lg" />
-          <MyCarPanel />
-          <p className="text-sm text-ink-2">
-            {lang === "ar" ? "أمثلة:" : "Try:"}{" "}
-            {[...new Set(latest.map((p) => p.oemNumber)), lang === "ar" ? "فحمات" : "brake pads"].slice(-3).map((ex) => (
-              <Link
-                key={ex}
-                href={`/${lang}/search?q=${encodeURIComponent(ex)}`}
-                className="me-2 inline-block rounded-md bg-white px-2 py-0.5 hover:bg-white/60"
-              >
-                <span className={/[a-z0-9]-/i.test(ex) ? "oem" : ""}>{ex}</span>
-              </Link>
-            ))}
-          </p>
-        </div>
-      </section>
+    <div data-wide>
+      <Band className="bg-signal text-ink">
+        <h1 className="sr-only">{dict.meta.title}</h1>
+        {/* The key starts the sentence over when the saved car is changed or removed */}
+        <CarSentence key={myCar ? serializeCar(myCar) : ""} />
+      </Band>
 
       {myCar && carParts && (
-        <section aria-labelledby="my-car" className="space-y-4">
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 id="my-car" className="text-xl font-bold">
-              {t(dict.cars.partsFor, { car: myCarLabel(lang, myCar) })}
-            </h2>
-            {carParts.total > 0 && (
-              <Link href={myCarHref(lang, myCar)} className="shrink-0 text-sm font-medium text-signal-dark hover:underline">
-                {dict.home.viewAll} ({carParts.total})
-              </Link>
-            )}
-          </div>
+        <Band labelledBy="my-car" className="bg-card">
+          <BandTitle
+            id="my-car"
+            more={
+              carParts.total > 0 && (
+                <Link href={myCarHref(lang, myCar)} className={moreLink}>
+                  {dict.home.viewAll} ({carParts.total})
+                </Link>
+              )
+            }
+          >
+            {t(dict.cars.partsFor, { car: myCarLabel(lang, myCar) })}
+          </BandTitle>
           {carParts.total > 0 ? (
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
-              {carParts.items.slice(0, 8).map((p) => (
-                <ProductCard key={p.id} p={p} dict={dict} locale={lang} />
-              ))}
-            </div>
+            cards(carParts.items.slice(0, 8))
           ) : (
             <div className="card p-6 text-center">
               <p className="font-semibold">{dict.cars.soon}</p>
               <p className="mt-2 text-sm text-muted">{dict.cars.soonHint}</p>
             </div>
           )}
-        </section>
+        </Band>
       )}
 
-      <section aria-labelledby="makes" className="space-y-4">
-        <div className="flex items-baseline justify-between">
-          <h2 id="makes" className="text-xl font-bold">
-            {dict.cars.shopByMake}
-          </h2>
-          <Link href={`/${lang}/cars`} className="text-sm font-medium text-signal-dark hover:underline">
-            {dict.cars.allMakes} ({MAKES.length})
-          </Link>
+      {categories.length > 0 && (
+        <Band labelledBy="cats">
+          <BandTitle id="cats">{dict.home.shopByCategory}</BandTitle>
+          {/* The parts stand on a shelf: each item draws its own piece of the line */}
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(max(6.25rem,10.6%),1fr))] gap-y-8">
+            {categories.map((c) => {
+              const photo = categoryPhoto(c.slug);
+              return (
+                <li key={c.id}>
+                  <Link
+                    href={`/${lang}/search?category=${encodeURIComponent(c.slug)}`}
+                    className="group flex h-full flex-col text-center font-semibold leading-snug hover:text-signal-dark"
+                  >
+                    <span className="flex h-28 items-end justify-center border-b-[6px] border-ink pb-3 transition-colors group-hover:border-signal md:h-32">
+                      <ProductImage src={photo} alt="" className={photo ? "max-h-full max-w-[86%]" : "h-20 w-20"} />
+                    </span>
+                    <span className="px-1 pt-3">{pick(lang, c.nameAr, c.nameEn)}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </Band>
+      )}
+
+      <Band labelledBy="number" className="bg-ink text-white">
+        <div className="grid items-center gap-x-14 gap-y-5 lg:grid-cols-2">
+          <div className="space-y-2">
+            <h2 id="number" className="text-2xl font-bold md:text-[1.75rem]">
+              {dict.home.heroTitle}
+            </h2>
+            <p className="text-white/75">{dict.home.heroText}</p>
+          </div>
+          <div className="space-y-3">
+            <SearchBox dict={dict} locale={lang} size="lg" />
+            <p className="text-sm text-white/60">
+              {lang === "ar" ? "أمثلة:" : "Try:"}{" "}
+              {[...new Set(latest.map((p) => p.oemNumber)), lang === "ar" ? "فحمات" : "brake pads"].slice(-3).map((ex) => (
+                <Link
+                  key={ex}
+                  href={`/${lang}/search?q=${encodeURIComponent(ex)}`}
+                  className="me-2 inline-block rounded-md bg-white/10 px-2 py-0.5 hover:bg-white/20"
+                >
+                  <span className={/[a-z0-9]-/i.test(ex) ? "oem" : ""}>{ex}</span>
+                </Link>
+              ))}
+            </p>
+          </div>
         </div>
+      </Band>
+
+      <Band labelledBy="makes" className="bg-signal text-ink">
+        <BandTitle
+          id="makes"
+          more={
+            <Link href={`/${lang}/cars`} className="shrink-0 font-semibold underline underline-offset-4 hover:no-underline">
+              {dict.cars.allMakes} ({MAKES.length})
+            </Link>
+          }
+        >
+          {dict.cars.shopByMake}
+        </BandTitle>
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
           {POPULAR.map((s) => findMake(s)!).map((m) => (
-            <Link key={m.slug} href={`/${lang}/cars/${m.slug}`} className="card p-4 text-center font-semibold transition hover:border-signal hover:text-signal-dark">
+            <Link
+              key={m.slug}
+              href={`/${lang}/cars/${m.slug}`}
+              className="flex items-center justify-center rounded-xl border-[1.5px] border-ink px-2 py-4 text-center font-semibold transition-colors hover:bg-ink hover:text-white"
+            >
               {m[lang]}
             </Link>
           ))}
         </div>
-      </section>
+      </Band>
 
-      <section aria-labelledby="how" className="space-y-4">
-        <h2 id="how" className="text-xl font-bold">
-          {dict.home.howTitle}
-        </h2>
+      {latest.length > 0 && (
+        <Band labelledBy="latest" className="bg-card">
+          <BandTitle
+            id="latest"
+            more={
+              <Link href={`/${lang}/search`} className={moreLink}>
+                {dict.home.viewAll}
+              </Link>
+            }
+          >
+            {dict.home.latest}
+          </BandTitle>
+          {cards(latest)}
+        </Band>
+      )}
+
+      <Band labelledBy="how">
+        <BandTitle id="how">{dict.home.howTitle}</BandTitle>
         <ol className="grid gap-3 md:grid-cols-3">
           {steps.map(([title, text], i) => (
             <li key={title} className="card flex gap-4 p-5">
@@ -121,45 +198,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
             </li>
           ))}
         </ol>
-      </section>
-
-      {categories.length > 0 && (
-        <section aria-labelledby="cats" className="space-y-4">
-          <h2 id="cats" className="text-xl font-bold">
-            {dict.home.shopByCategory}
-          </h2>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            {categories.map((c) => (
-              <Link
-                key={c.id}
-                href={`/${lang}/search?category=${encodeURIComponent(c.slug)}`}
-                className="card group p-4 transition hover:border-signal"
-              >
-                <span className="block font-semibold group-hover:text-signal-dark">{pick(lang, c.nameAr, c.nameEn)}</span>
-                <span className="num mt-1 block text-xs text-muted">{c._count.products}</span>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {latest.length > 0 && (
-        <section aria-labelledby="latest" className="space-y-4">
-          <div className="flex items-baseline justify-between">
-            <h2 id="latest" className="text-xl font-bold">
-              {dict.home.latest}
-            </h2>
-            <Link href={`/${lang}/search`} className="text-sm font-medium text-signal-dark hover:underline">
-              {dict.home.viewAll}
-            </Link>
-          </div>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
-            {latest.map((p) => (
-              <ProductCard key={p.id} p={p} dict={dict} locale={lang} />
-            ))}
-          </div>
-        </section>
-      )}
+      </Band>
     </div>
   );
 }
