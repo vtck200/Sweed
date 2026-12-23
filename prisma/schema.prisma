@@ -235,6 +235,20 @@ model Settings {
   updatedAt             DateTime @updatedAt
 }
 
+/// Searches that found nothing, grouped by what was asked for (see src/lib/missed-searches.ts).
+model MissedSearch {
+  key     String   @id
+  q       String   @default("")
+  make    String?
+  model   String?
+  year    Int?
+  count   Int      @default(1)
+  firstAt DateTime @default(now())
+  lastAt  DateTime @default(now())
+
+  @@index([lastAt])
+}
+
 model ImportJob {
   id            String   @id @default(cuid())
   fileName      String

@@ -66,6 +66,13 @@ export const en: Dict = {
     us: "American cars",
     kr: "Korean cars",
     eu: "European cars",
+    myCar: "My car",
+    myCarParts: "Show my car’s parts",
+    changeCar: "Change",
+    removeCar: "Remove",
+    saveMyCar: "Save as my car and show its parts every visit",
+    replaceMyCar: "Save as my car instead of {car}",
+    isMyCar: "This is your saved car.",
   },
   home: {
     heroTitle: "Got the part number? We’ll get the part.",
