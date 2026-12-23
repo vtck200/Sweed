@@ -112,6 +112,7 @@ export const en: Dict = {
     vatIncluded: "Price includes VAT",
     description: "Description",
     noImage: "No image",
+    drawing: "Illustration",
     checkFitment: "Make sure this part number matches yours before ordering. Not sure? Contact us and we’ll check for you.",
     askWhatsapp: "Ask us about this part on WhatsApp",
     askMessage: "Hello, I’d like to check that part {oem} ({name}) fits my car. VIN: ",

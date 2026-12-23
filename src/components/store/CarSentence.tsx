@@ -15,8 +15,8 @@ import { useMyCar } from "./MyCarProvider";
  */
 function Blank({ text, filled, children, ...select }: { text: string; filled: boolean; children: ReactNode } & SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <span className="relative inline-flex max-w-full items-center gap-2.5 rounded-xl bg-white px-3.5 leading-normal outline-offset-4 outline-ink has-disabled:bg-white/60 has-focus-visible:outline-3">
-      <span aria-hidden className={`min-w-0 truncate ${filled ? "text-ink" : "text-ink/60"}`}>
+    <span className="relative inline-flex max-w-full items-center gap-2.5 rounded-xl bg-white px-3.5 leading-normal outline-offset-4 outline-ink has-disabled:bg-white/75 has-focus-visible:outline-3">
+      <span aria-hidden className={`min-w-0 truncate ${filled ? "text-ink" : select.disabled ? "text-ink/80" : "text-ink/60"}`}>
         {text}
       </span>
       <svg aria-hidden viewBox="0 0 12 8" className="w-3 shrink-0 md:w-3.5">

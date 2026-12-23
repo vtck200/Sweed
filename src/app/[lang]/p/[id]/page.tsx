@@ -88,7 +88,7 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/p/[id]"
         {p.images.length > 0 ? (
           <Gallery images={p.images.map((i) => i.url)} name={name} />
         ) : (
-          <div className="card aspect-square overflow-hidden bg-white p-6">
+          <div className="card aspect-[5/4] overflow-hidden bg-white p-4 md:aspect-square md:p-6">
             <ProductImage alt={name} className="h-full w-full" />
           </div>
         )}
@@ -97,38 +97,10 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/p/[id]"
           <div className="space-y-2">
             {p.brand && <p className="text-sm font-semibold uppercase tracking-wide text-signal-dark">{p.brand}</p>}
             <h1 className="text-2xl font-bold leading-snug md:text-3xl">{name}</h1>
+            <p className="text-sm text-muted">
+              {dict.product.oem}: <span className="oem text-base font-semibold text-ink">{p.oemNumber}</span>
+            </p>
           </div>
-
-          <dl className="card divide-y divide-line text-sm">
-            <div className="flex justify-between gap-4 p-3">
-              <dt className="text-muted">{dict.product.oem}</dt>
-              <dd className="oem font-semibold">{p.oemNumber}</dd>
-            </div>
-            {p.brand && (
-              <div className="flex justify-between gap-4 p-3">
-                <dt className="text-muted">{dict.product.brand}</dt>
-                <dd className="font-medium">{p.brand}</dd>
-              </div>
-            )}
-            {p.category && (
-              <div className="flex justify-between gap-4 p-3">
-                <dt className="text-muted">{dict.product.category}</dt>
-                <dd className="font-medium">{pick(lang, p.category.nameAr, p.category.nameEn)}</dd>
-              </div>
-            )}
-            {p.fitments.length > 0 && (
-              <div className="flex justify-between gap-4 p-3">
-                <dt className="shrink-0 text-muted">{dict.cars.fits}</dt>
-                <dd className="space-y-1 text-end font-medium">
-                  {p.fitments.map((f) => (
-                    <Link key={f.id} href={`/${lang}/search?make=${f.make}&model=${f.model}`} className="block hover:text-signal-dark hover:underline">
-                      {fitmentLabel(lang, f)}
-                    </Link>
-                  ))}
-                </dd>
-              </div>
-            )}
-          </dl>
 
           <div className="space-y-1">
             {priced && (
@@ -146,7 +118,7 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/p/[id]"
             </p>
           </div>
 
-          {available && <AddToCart productId={p.id} maxQty={p.stock ?? 20} />}
+          {available && <AddToCart productId={p.id} maxQty={p.stock ?? 20} price={formatSar(Number(p.price), lang)} />}
           {!available && ask && (
             <a href={ask} target="_blank" rel="noreferrer" className="btn-primary w-full py-3.5 text-base">
               <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden>
@@ -164,6 +136,35 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/p/[id]"
               </a>
             )}
           </div>
+
+          {(p.brand || p.category || p.fitments.length > 0) && (
+            <dl className="card divide-y divide-line text-sm">
+              {p.brand && (
+                <div className="flex justify-between gap-4 p-3">
+                  <dt className="text-muted">{dict.product.brand}</dt>
+                  <dd className="font-medium">{p.brand}</dd>
+                </div>
+              )}
+              {p.category && (
+                <div className="flex justify-between gap-4 p-3">
+                  <dt className="text-muted">{dict.product.category}</dt>
+                  <dd className="font-medium">{pick(lang, p.category.nameAr, p.category.nameEn)}</dd>
+                </div>
+              )}
+              {p.fitments.length > 0 && (
+                <div className="flex justify-between gap-4 p-3">
+                  <dt className="shrink-0 text-muted">{dict.cars.fits}</dt>
+                  <dd className="space-y-1 text-end font-medium">
+                    {p.fitments.map((f) => (
+                      <Link key={f.id} href={`/${lang}/search?make=${f.make}&model=${f.model}`} className="block hover:text-signal-dark hover:underline">
+                        {fitmentLabel(lang, f)}
+                      </Link>
+                    ))}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          )}
 
           {description && (
             <section className="space-y-3 border-t border-line pt-5">
