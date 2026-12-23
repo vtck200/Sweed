@@ -232,6 +232,8 @@ export const en: Dict = {
     vat: "VAT number",
     contact: "Contact us",
     whatsapp: "WhatsApp",
+    whatsappChat: "Chat with us on WhatsApp",
+    whatsappMessage: "Hello, I have a question about a part",
     payments: "Payment methods",
   },
   common: {

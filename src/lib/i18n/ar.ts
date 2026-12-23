@@ -230,6 +230,8 @@ export const ar = {
     vat: "الرقم الضريبي",
     contact: "تواصل معنا",
     whatsapp: "واتساب",
+    whatsappChat: "كلمنا بالواتساب",
+    whatsappMessage: "السلام عليكم، عندي استفسار عن قطعة",
     payments: "طرق الدفع",
   },
   common: {
