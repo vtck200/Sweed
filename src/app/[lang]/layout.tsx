@@ -10,6 +10,7 @@ import { CartProvider } from "@/components/store/CartProvider";
 import { CartBadge } from "@/components/store/CartBadge";
 import { MyCarLink } from "@/components/store/MyCar";
 import { MyCarProvider } from "@/components/store/MyCarProvider";
+import { Footer } from "@/components/store/Footer";
 import { VisitTracker } from "@/components/store/VisitTracker";
 import { WhatsappButton } from "@/components/store/WhatsappButton";
 import { LangSwitch } from "@/components/store/LangSwitch";
@@ -51,7 +52,6 @@ export default async function StoreLayout({ children, params }: LayoutProps<"/[l
   ]);
   const signedIn = !!(await verifyToken(token, "customer"));
   const whatsapp = settings.storePhone ? whatsappLink(settings.storePhone, dict.footer.whatsappMessage) : null;
-  const year = new Date().getFullYear();
 
   return (
     <html lang={lang} dir={dirOf(lang)}>
@@ -103,47 +103,7 @@ export default async function StoreLayout({ children, params }: LayoutProps<"/[l
               {children}
             </main>
 
-            <footer className="border-t border-line bg-card">
-              <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 text-sm md:grid-cols-3">
-                <div className="space-y-2">
-                  <Logo lang={lang} />
-                  <p className="text-muted">{dict.brand.tagline}</p>
-                </div>
-                <div className="space-y-2">
-                  <h2 className="font-semibold">{dict.footer.contact}</h2>
-                  {settings.storePhone &&
-                    (whatsappLink(settings.storePhone) ? (
-                      <a href={whatsappLink(settings.storePhone)!} target="_blank" rel="noreferrer" className="block text-muted hover:underline">
-                        {dict.footer.whatsapp} <span className="num">{settings.storePhone}</span>
-                      </a>
-                    ) : (
-                      <p className="num text-muted">{settings.storePhone}</p>
-                    ))}
-                  {settings.storeEmail && <p className="text-muted">{settings.storeEmail}</p>}
-                  <Link href={`/${lang}/policies`} className="block text-muted underline-offset-4 hover:underline">
-                    {dict.nav.policies}
-                  </Link>
-                </div>
-                <div className="space-y-2">
-                  <h2 className="font-semibold">{dict.footer.payments}</h2>
-                  <div className="flex flex-wrap gap-2 text-xs font-semibold text-ink-2">
-                    {["mada", "VISA", "Mastercard", "Apple Pay", lang === "ar" ? "تحويل بنكي" : "Bank transfer"].map((m) => (
-                      <span key={m} className="rounded-md border border-line px-2 py-1">
-                        {m}
-                      </span>
-                    ))}
-                  </div>
-                  {settings.vatNumber && (
-                    <p className="text-muted">
-                      {dict.footer.vat}: <span className="num">{settings.vatNumber}</span>
-                    </p>
-                  )}
-                </div>
-              </div>
-              <div className="border-t border-line py-4 text-center text-xs text-muted">
-                © <span className="num">{year}</span> {dict.brand.name}. {dict.footer.rights}
-              </div>
-            </footer>
+            <Footer lang={lang} dict={dict} settings={settings} />
             {whatsapp && <WhatsappButton href={whatsapp} label={dict.footer.whatsappChat} />}
           </CartProvider>
           </MyCarProvider>

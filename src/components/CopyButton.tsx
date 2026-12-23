@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 
-export function CopyButton({ text, label = "نسخ" }: { text: string; label?: string }) {
+export function CopyButton({ text, label = "نسخ", doneLabel = "تم النسخ ✓" }: { text: string; label?: string; doneLabel?: string }) {
   const [done, setDone] = useState(false);
   return (
     <button
@@ -13,7 +13,7 @@ export function CopyButton({ text, label = "نسخ" }: { text: string; label?: s
         setTimeout(() => setDone(false), 1500);
       }}
     >
-      {done ? "تم النسخ ✓" : label}
+      {done ? doneLabel : label}
     </button>
   );
 }

@@ -7,7 +7,7 @@ import { displayPhone } from "@/lib/phone";
 import { StatusBadge } from "@/components/StatusBadge";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { ConfirmButton } from "@/components/admin/ConfirmButton";
-import { CopyButton } from "@/components/admin/CopyButton";
+import { CopyButton } from "@/components/CopyButton";
 import { StatusForm } from "@/components/admin/StatusForm";
 import { Check, Field } from "@/components/admin/ui";
 import { confirmTransfer, saveAdminNotes, saveShipping, setItemSupplier, setOrderStatus } from "../../../actions";

@@ -233,6 +233,13 @@ export const ar = {
     whatsappChat: "كلمنا بالواتساب",
     whatsappMessage: "السلام عليكم، عندي استفسار عن قطعة",
     payments: "طرق الدفع",
+    bankTransfer: "تحويل بنكي",
+    shipping: "شركات الشحن",
+    follow: "تابعنا",
+    commercialRegistration: "السجل التجاري",
+    copy: "نسخ",
+    copied: "تم النسخ ✓",
+    checkRegistration: "تحقق منه في موقع وزارة التجارة",
   },
   common: {
     back: "رجوع",
