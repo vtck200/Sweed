@@ -9,6 +9,7 @@ import { getMyCar } from "@/lib/my-car-cookie";
 import { CarSentence } from "@/components/store/CarSentence";
 import { SearchBox } from "@/components/store/SearchBox";
 import { MAKES, POPULAR, findMake } from "@/lib/vehicles";
+import { MakeLogo } from "@/components/store/MakeLogo";
 import { ProductCard, ProductImage } from "@/components/store/ProductCard";
 
 export const dynamic = "force-dynamic";
@@ -162,8 +163,9 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
             <Link
               key={m.slug}
               href={`/${lang}/cars/${m.slug}`}
-              className="flex items-center justify-center rounded-xl border-[1.5px] border-ink px-2 py-4 text-center font-semibold transition-colors hover:bg-ink hover:text-white"
+              className="flex flex-col items-center gap-3 rounded-xl border-2 border-white bg-white px-2 pb-3 pt-4 text-center font-semibold leading-snug transition-colors hover:border-ink"
             >
+              <MakeLogo slug={m.slug} className="h-11 w-full max-w-24 md:h-14 md:max-w-28" />
               {m[lang]}
             </Link>
           ))}

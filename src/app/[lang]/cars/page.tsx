@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getDict, isLocale } from "@/lib/i18n";
 import { COUNTRIES, MAKES } from "@/lib/vehicles";
+import { MakeLogo } from "@/components/store/MakeLogo";
 import { VehiclePicker } from "@/components/store/VehiclePicker";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/cars">): Promise<Metadata> {
@@ -27,6 +28,7 @@ export default async function CarsPage({ params }: PageProps<"/[lang]/cars">) {
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
             {MAKES.filter((m) => m.country === k).map((m) => (
               <Link key={m.slug} href={`/${lang}/cars/${m.slug}`} className="card p-4 text-center transition hover:border-signal hover:text-signal-dark">
+                <MakeLogo slug={m.slug} className="mx-auto mb-3 h-12 w-full max-w-24" />
                 <span className="block font-semibold">{m[lang]}</span>
                 {lang === "ar" && <span className="block text-xs text-muted" dir="ltr">{m.en}</span>}
               </Link>
