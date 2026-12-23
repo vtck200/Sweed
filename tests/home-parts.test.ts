@@ -15,7 +15,7 @@ describe("home page parts", () => {
   });
 
   it("knows the catalogue's categories and has no photo for new ones", () => {
-    for (const slug of ["شمعات-واسطبات", "فرامل", "كهرباء-واشعال", "تعليق-ومحاور"]) {
+    for (const slug of ["شمعات-واسطبات", "فرامل", "كهرباء-واشعال", "تعليق-ومحاور", "مساحات", "زيوت-وسوايل"]) {
       const photo = categoryPhoto(slug);
       expect(photo && inPublic(photo), slug).toBe(true);
     }

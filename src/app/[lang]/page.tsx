@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { getDict, isLocale, pick, t } from "@/lib/i18n";
 import { latestProducts, searchProducts, storeCategories, type ProductCardData } from "@/lib/products";
 import { categoryPhoto } from "@/lib/home-parts";
@@ -95,15 +95,18 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
       {categories.length > 0 && (
         <Band labelledBy="cats">
           <BandTitle id="cats">{dict.home.shopByCategory}</BandTitle>
-          {/* The parts stand on a shelf: each item draws its own piece of the line */}
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(max(6.25rem,10.6%),1fr))] gap-y-8">
+          {/* The parts stand on a shelf: each item draws its own piece of the line. One row on wide screens, two when there are many */}
+          <ul
+            style={{ "--shelf": categories.length > 12 ? Math.ceil(categories.length / 2) : categories.length } as CSSProperties}
+            className="grid grid-cols-3 gap-y-8 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-[repeat(var(--shelf),minmax(0,1fr))]"
+          >
             {categories.map((c) => {
               const photo = categoryPhoto(c.slug);
               return (
                 <li key={c.id}>
                   <Link
                     href={`/${lang}/search?category=${encodeURIComponent(c.slug)}`}
-                    className="group flex h-full flex-col text-center font-semibold leading-snug hover:text-signal-dark"
+                    className="group flex h-full flex-col text-center font-semibold leading-snug hover:text-signal-dark lg:text-sm xl:text-[0.95rem]"
                   >
                     <span className="flex h-28 items-end justify-center border-b-[6px] border-ink pb-3 transition-colors group-hover:border-signal md:h-32">
                       <ProductImage src={photo} alt="" className={photo ? "max-h-full max-w-[86%]" : "h-20 w-20"} />
