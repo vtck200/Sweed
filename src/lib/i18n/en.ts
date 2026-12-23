@@ -58,6 +58,8 @@ export const en: Dict = {
     shopByMake: "Shop by car make",
     allMakes: "All makes",
     chooseCar: "Choose your model",
+    hasParts: "Has parts",
+    otherModels: "Models without parts yet",
     partsFor: "{car} parts",
     soon: "No parts for this car yet. They are coming soon.",
     soonHint: "Have a part number? Try searching for it.",
@@ -202,6 +204,9 @@ export const en: Dict = {
     uploading: "Uploading…",
     receiptUploaded: "Receipt received. We’ll review it and confirm your order.",
     receiptError: "File must be an image or PDF under 4 MB.",
+    progress: "Order progress",
+    stepDone: "done",
+    steps: { paid: "Paid", preparing: "Preparing", shipping: "Shipping", delivered: "Delivered" },
     statuses: {
       PENDING_PAYMENT: "Awaiting payment",
       AWAITING_TRANSFER: "Awaiting transfer",

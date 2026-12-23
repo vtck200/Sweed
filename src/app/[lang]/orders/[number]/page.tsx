@@ -8,6 +8,8 @@ import { getSettings } from "@/lib/settings";
 import { confirmMoyasarPayment } from "@/lib/orders";
 import { moyasarEnabled } from "@/lib/moyasar";
 import { displayPhone } from "@/lib/phone";
+import { orderProgress } from "@/lib/order-steps";
+import { OrderSteps } from "@/components/store/OrderSteps";
 import { StatusBadge } from "@/components/StatusBadge";
 import { OrderActions } from "./OrderActions";
 
@@ -45,6 +47,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/[l
 
   const settings = order.paymentMethod === "BANK_TRANSFER" ? await getSettings() : null;
   const code = orderCode(order.number);
+  const progress = orderProgress(order.status);
   const justPlaced = sp.paid === "1" || msSince(order.createdAt) < 10 * 60 * 1000;
 
   return (
@@ -58,8 +61,15 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/[l
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">{t(dict.order.title, { code })}</h1>
-        <StatusBadge status={order.status} label={dict.order.statuses[order.status]} />
+        {!progress && <StatusBadge status={order.status} label={dict.order.statuses[order.status]} />}
       </div>
+
+      {progress && (
+        <section className="card space-y-4 px-2 py-5 sm:px-5" aria-label={dict.order.progress}>
+          {progress.done === 0 && <p className="px-3 text-center font-semibold">{dict.order.statuses[order.status]}</p>}
+          <OrderSteps {...progress} dict={dict} />
+        </section>
+      )}
 
       <div className="card grid gap-4 p-5 text-sm sm:grid-cols-2">
         <div>
