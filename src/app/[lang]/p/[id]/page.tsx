@@ -46,7 +46,7 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/p/[id]"
   const priced = Number(p.price) > 0;
   const site = siteUrl();
   const ask = settings.storePhone
-    ? whatsappLink(settings.storePhone, t(dict.product.askMessage, { oem: p.oemNumber, name }))
+    ? whatsappLink(settings.storePhone, t(available ? dict.product.askMessage : dict.product.askStockMessage, { oem: p.oemNumber, name }))
     : null;
 
   const jsonLd = {
@@ -147,10 +147,18 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/p/[id]"
           </div>
 
           {available && <AddToCart productId={p.id} maxQty={p.stock ?? 20} />}
+          {!available && ask && (
+            <a href={ask} target="_blank" rel="noreferrer" className="btn-primary w-full py-3.5 text-base">
+              <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden>
+                <path d="M4 20l1.3-4A8 8 0 1 1 8.2 18.9Z" />
+              </svg>
+              {dict.product.askWhatsapp}
+            </a>
+          )}
 
           <div className="space-y-2 rounded-lg bg-signal-soft p-3 text-sm text-ink-2">
             <p>{dict.product.checkFitment}</p>
-            {ask && (
+            {available && ask && (
               <a href={ask} target="_blank" rel="noreferrer" className="inline-block font-semibold text-signal-dark hover:underline">
                 {dict.product.askWhatsapp}
               </a>

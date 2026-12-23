@@ -136,3 +136,32 @@ export function fitmentSearchText(fits: Fitment[]): string {
   }
   return normalizeSearch([...words].join(" "));
 }
+
+/**
+ * Splits a product name into the part and the car it is for, so a card can give the car and
+ * years a line of their own: "فحمات أمامية تويوتا كامري 2018 إلى 2020 - أصلي" becomes
+ * "فحمات أمامية - أصلي" and "تويوتا كامري 2018 إلى 2020". A name without a known car stays
+ * whole, and the car then comes from the product's fitments.
+ */
+export function splitPartName(lang: "ar" | "en", name: string, fits: Fitment[] = []): { part: string; car: string | null } {
+  const whole = { part: name, car: fits.map((f) => fitmentLabel(lang, f)).join(lang === "ar" ? "، " : ", ") || null };
+  const make = MAKES.map((m) => ({ name: m[lang], at: ` ${name} `.indexOf(` ${m[lang]} `) }))
+    .filter((m) => m.at >= 0)
+    .sort((a, b) => a.at - b.at || b.name.length - a.name.length)[0];
+  if (!make) return whole;
+  let part: string;
+  let car: string;
+  if (make.at > 0) {
+    // Part first, then the car, then an optional " - أصلي"
+    const rest = name.slice(make.at);
+    const dash = rest.indexOf(" - ");
+    car = (dash < 0 ? rest : rest.slice(0, dash)).trim();
+    part = name.slice(0, make.at).trim() + (dash < 0 ? "" : rest.slice(dash));
+  } else {
+    // Car first: it ends at the years ("Toyota Camry 2018-2020 Front Bumper")
+    const m = name.match(/^(.*?\b(?:19|20)\d{2}(?:\s*(?:-|to|إلى)\s*(?:19|20)\d{2})?)\s+(\S.*)$/);
+    if (!m) return whole;
+    [, car, part] = m;
+  }
+  return parseFitment(car) ? { part, car } : whole;
+}
