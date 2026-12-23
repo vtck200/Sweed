@@ -10,7 +10,7 @@ export function Gallery({ images, name }: { images: string[]; name: string }) {
   const src = images[current] ?? images[0];
   return (
     <div className="space-y-3">
-      <div className="card aspect-square overflow-hidden bg-white p-6">
+      <div className="card aspect-[5/4] overflow-hidden bg-white p-4 md:aspect-square md:p-6">
         {/* eslint-disable-next-line @next/next/no-img-element -- supplier images come from many hosts */}
         <img src={src} alt={name} className="h-full w-full object-contain" />
       </div>

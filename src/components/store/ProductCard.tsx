@@ -21,6 +21,9 @@ export function ProductImage({ src, alt, className = "" }: { src?: string | null
   return <img src={src} alt={alt} loading="lazy" className={`object-contain ${className}`} />;
 }
 
+/** Our own "where it sits in the car" drawings. Their lower part is small text that can't be read on a card. */
+const isDrawing = (url?: string) => !!url && /^\/parts\/[^/]+\.png$/.test(url);
+
 export function ProductCard({
   p,
   dict,
@@ -35,13 +38,18 @@ export function ProductCard({
   const name = pick(locale, p.nameAr, p.nameEn);
   const { part, car } = splitPartName(locale, name, p.fitments);
   const out = !isAvailable(p);
+  const photo = p.images[0]?.url;
+  const drawing = isDrawing(photo);
   return (
     <Link
       href={`/${locale}/p/${p.id}`}
       className="group card flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:border-ink/25 hover:shadow-sm"
     >
-      <div className="relative aspect-[4/3] bg-white p-3">
-        <ProductImage src={p.images[0]?.url} alt={name} className="h-full w-full" />
+      {/* The same square for every picture, so the cards of a row line up */}
+      <div className="relative flex aspect-square min-h-0 items-center bg-white p-3">
+        {/* A drawing is cut to its upper part: the car and the part */}
+        <ProductImage src={photo} alt={name} className={drawing ? "aspect-[7/5] w-full object-cover! object-top" : "h-full w-full"} />
+        {drawing && <span className="absolute bottom-1.5 start-3 text-[11px] text-muted">{dict.product.drawing}</span>}
         {exact && (
           <span className="absolute start-2 top-2 rounded-md bg-ok px-2 py-0.5 text-[11px] font-semibold text-white">
             {dict.search.exactMatch}

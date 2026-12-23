@@ -147,11 +147,11 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
         </div>
       </Band>
 
-      <Band labelledBy="makes" className="bg-signal text-ink">
+      <Band labelledBy="makes">
         <BandTitle
           id="makes"
           more={
-            <Link href={`/${lang}/cars`} className="shrink-0 font-semibold underline underline-offset-4 hover:no-underline">
+            <Link href={`/${lang}/cars`} className={moreLink}>
               {dict.cars.allMakes} ({MAKES.length})
             </Link>
           }
@@ -163,7 +163,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
             <Link
               key={m.slug}
               href={`/${lang}/cars/${m.slug}`}
-              className="flex flex-col items-center gap-3 rounded-xl border-2 border-white bg-white px-2 pb-3 pt-4 text-center font-semibold leading-snug transition-colors hover:border-ink"
+              className="flex flex-col items-center gap-3 rounded-xl border border-line bg-white px-2 pb-3 pt-4 text-center font-semibold leading-snug transition-colors hover:border-signal"
             >
               <MakeLogo slug={m.slug} className="h-11 w-full max-w-24 md:h-14 md:max-w-28" />
               {m[lang]}
