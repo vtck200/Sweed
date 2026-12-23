@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 const LINKS = [
   ["/admin", "الرئيسية"],
   ["/admin/orders", "الطلبات"],
+  ["/admin/visitors", "الزوار"],
   ["/admin/profits", "الأرباح"],
   ["/admin/products", "المنتجات"],
   ["/admin/missed-searches", "بحثوا وما لقوا"],

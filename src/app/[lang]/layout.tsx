@@ -10,6 +10,7 @@ import { CartProvider } from "@/components/store/CartProvider";
 import { CartBadge } from "@/components/store/CartBadge";
 import { MyCarLink } from "@/components/store/MyCar";
 import { MyCarProvider } from "@/components/store/MyCarProvider";
+import { VisitTracker } from "@/components/store/VisitTracker";
 import { WhatsappButton } from "@/components/store/WhatsappButton";
 import { LangSwitch } from "@/components/store/LangSwitch";
 import { HeaderSearch } from "@/components/store/HeaderSearch";
@@ -58,6 +59,7 @@ export default async function StoreLayout({ children, params }: LayoutProps<"/[l
         <DictProvider dict={dict} locale={lang}>
           <MyCarProvider car={myCar}>
           <CartProvider>
+            <VisitTracker />
             <header className="bg-ink text-white">
               <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3">
                 <Link href={`/${lang}`} className="shrink-0" aria-label={dict.brand.name}>
