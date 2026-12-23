@@ -97,6 +97,7 @@ export const en: Dict = {
     checkFitment: "Make sure this part number matches yours before ordering. Not sure? Contact us and we’ll check for you.",
     askWhatsapp: "Ask us about this part on WhatsApp",
     askMessage: "Hello, I’d like to check that part {oem} ({name}) fits my car. VIN: ",
+    askStockMessage: "Hello, I am looking for part {oem} ({name}). When will it be available, and what is the price?",
     viewImage: "Show image {n}",
     related: "Same part number",
   },

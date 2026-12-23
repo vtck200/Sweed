@@ -26,27 +26,27 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
 
   return (
     <div className="space-y-12">
-      <section className="relative overflow-hidden rounded-2xl bg-ink px-6 py-10 text-white md:px-12 md:py-16">
+      <section className="relative overflow-hidden rounded-2xl bg-line/70 px-6 py-10 text-ink md:px-12 md:py-16">
         <div
           aria-hidden
-          className="pointer-events-none absolute -end-24 -top-24 h-80 w-80 rounded-full border-[40px] border-signal/20"
+          className="pointer-events-none absolute -end-24 -top-24 h-80 w-80 rounded-full border-[40px] border-white/60"
         />
         <div
           aria-hidden
-          className="pointer-events-none absolute -bottom-32 end-40 h-64 w-64 rounded-full border-[28px] border-white/5"
+          className="pointer-events-none absolute -bottom-32 end-40 h-64 w-64 rounded-full border-[28px] border-white/50"
         />
         <div className="relative max-w-2xl space-y-5">
           <h1 className="text-3xl font-bold leading-tight md:text-5xl">{dict.home.heroTitle}</h1>
-          <p className="text-base text-white/75 md:text-lg">{dict.home.heroText}</p>
+          <p className="text-base text-ink-2 md:text-lg">{dict.home.heroText}</p>
           <SearchBox dict={dict} locale={lang} size="lg" />
-          <VehiclePicker />
-          <p className="text-sm text-white/60">
+          <VehiclePicker tone="light" />
+          <p className="text-sm text-ink-2">
             {lang === "ar" ? "أمثلة:" : "Try:"}{" "}
             {[...new Set(latest.map((p) => p.oemNumber)), lang === "ar" ? "فحمات" : "brake pads"].slice(-3).map((ex) => (
               <Link
                 key={ex}
                 href={`/${lang}/search?q=${encodeURIComponent(ex)}`}
-                className="me-2 inline-block rounded-md bg-white/10 px-2 py-0.5 hover:bg-white/20"
+                className="me-2 inline-block rounded-md bg-white px-2 py-0.5 hover:bg-white/60"
               >
                 <span className={/[a-z0-9]-/i.test(ex) ? "oem" : ""}>{ex}</span>
               </Link>

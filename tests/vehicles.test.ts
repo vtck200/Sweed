@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAKES, POPULAR, findMake, fitmentLabel, fitmentSearchText, modelYears, parseFitment, parseFitments } from "@/lib/vehicles";
+import { MAKES, POPULAR, findMake, fitmentLabel, fitmentSearchText, modelYears, parseFitment, parseFitments, splitPartName } from "@/lib/vehicles";
 import { cleanRow } from "@/lib/import-rows";
 
 describe("vehicles", () => {
@@ -36,5 +36,23 @@ describe("vehicles", () => {
     expect(a.ok && a.row.fitments).toEqual([{ make: "nissan", model: "patrol", yearFrom: 2010, yearTo: 2015 }]);
     const b = cleanRow(base);
     expect(b.ok && b.row.fitments).toBeNull();
+  });
+});
+
+describe("splitPartName", () => {
+  it("puts the car and years apart from the part", () => {
+    expect(splitPartName("ar", "فحمات فرامل أمامية تويوتا لاندكروزر 200 2019 إلى 2021 - أصلي")).toEqual({
+      part: "فحمات فرامل أمامية - أصلي",
+      car: "تويوتا لاندكروزر 200 2019 إلى 2021",
+    });
+    expect(splitPartName("en", "Toyota Camry 2012-2017 Rear Bumper Reinforcement (Genuine)")).toEqual({
+      part: "Rear Bumper Reinforcement (Genuine)",
+      car: "Toyota Camry 2012-2017",
+    });
+  });
+  it("keeps a name with no known car whole and uses the fitments", () => {
+    const fits = [{ make: "toyota", model: "camry", yearFrom: 2018, yearTo: 2020 }];
+    expect(splitPartName("ar", "زيت تويوتا 5W30", fits)).toEqual({ part: "زيت تويوتا 5W30", car: "تويوتا كامري 2018 إلى 2020" });
+    expect(splitPartName("ar", "فلتر زيت")).toEqual({ part: "فلتر زيت", car: null });
   });
 });
