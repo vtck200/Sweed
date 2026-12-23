@@ -4,20 +4,20 @@
 @import "@fontsource/ibm-plex-sans-arabic/600.css";
 @import "@fontsource/ibm-plex-sans-arabic/700.css";
 
-/* Sweed palette: light white and grey; "signal" is the dark grey used for buttons and links */
+/* Sweed palette: graphite ink, warm paper, signal orange */
 @theme {
   --font-sans: "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 
   --color-ink: #14171c;
   --color-ink-2: #2a2f37;
-  --color-muted: #5f656d;
-  --color-line: #dcdfe3;
-  --color-paper: #f1f3f5;
+  --color-muted: #6b6f76;
+  --color-line: #e4e0d8;
+  --color-paper: #f7f5f0;
   --color-card: #ffffff;
-  --color-signal: #4b5159;
-  --color-signal-dark: #2f343a;
-  --color-signal-soft: #eceef1;
+  --color-signal: #ea580c;
+  --color-signal-dark: #c2410c;
+  --color-signal-soft: #fff1e7;
   --color-ok: #15803d;
   --color-warn: #b45309;
   --color-bad: #b91c1c;
@@ -28,7 +28,7 @@ html {
 }
 
 body {
-  background: var(--color-card);
+  background: var(--color-paper);
   color: var(--color-ink);
   font-family: var(--font-sans);
   font-feature-settings: "kern";

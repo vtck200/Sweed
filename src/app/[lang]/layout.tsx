@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
   };
 }
 
-export const viewport: Viewport = { themeColor: "#ffffff", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#14171c", width: "device-width", initialScale: 1 };
 
 export default async function StoreLayout({ children, params }: LayoutProps<"/[lang]">) {
   const { lang } = await params;
@@ -56,7 +56,7 @@ export default async function StoreLayout({ children, params }: LayoutProps<"/[l
         <DictProvider dict={dict} locale={lang}>
           <MyCarProvider car={myCar}>
           <CartProvider>
-            <header className="border-b border-line bg-card text-ink">
+            <header className="bg-ink text-white">
               <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3">
                 <Link href={`/${lang}`} className="shrink-0" aria-label={dict.brand.name}>
                   <Logo name={dict.brand.name} />
@@ -70,24 +70,24 @@ export default async function StoreLayout({ children, params }: LayoutProps<"/[l
                   </Suspense>
                   <Link
                     href={signedIn ? `/${lang}/account` : `/${lang}/login`}
-                    className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-ink/5"
+                    className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-white/10"
                   >
                     {signedIn ? dict.nav.account : dict.nav.login}
                   </Link>
                   <CartBadge />
                 </nav>
               </div>
-              <div className="border-t border-line bg-paper">
-                  <div className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 py-2 text-sm text-ink-2 [scrollbar-width:none]">
+              <div className="border-t border-white/10">
+                  <div className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 py-2 text-sm text-white/80 [scrollbar-width:none]">
                     <MyCarLink />
-                    <Link href={`/${lang}/cars`} className="shrink-0 rounded-md px-2.5 py-1 font-semibold text-ink hover:bg-ink/5">
+                    <Link href={`/${lang}/cars`} className="shrink-0 rounded-md px-2.5 py-1 font-semibold text-white hover:bg-white/10">
                       {dict.cars.title}
                     </Link>
                     {categories.map((c) => (
                       <Link
                         key={c.id}
                         href={`/${lang}/search?category=${encodeURIComponent(c.slug)}`}
-                        className="shrink-0 rounded-md px-2.5 py-1 hover:bg-ink/5 hover:text-ink"
+                        className="shrink-0 rounded-md px-2.5 py-1 hover:bg-white/10 hover:text-white"
                       >
                         {pick(lang, c.nameAr, c.nameEn)}
                       </Link>
@@ -98,7 +98,7 @@ export default async function StoreLayout({ children, params }: LayoutProps<"/[l
 
             <main className="mx-auto min-h-[60vh] max-w-7xl px-4 py-6 md:py-8">{children}</main>
 
-            <footer className="mt-12 border-t border-line bg-paper">
+            <footer className="mt-12 border-t border-line bg-card">
               <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 text-sm md:grid-cols-3">
                 <div className="space-y-2">
                   <Logo name={dict.brand.name} />
