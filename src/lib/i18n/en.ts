@@ -235,6 +235,13 @@ export const en: Dict = {
     whatsappChat: "Chat with us on WhatsApp",
     whatsappMessage: "Hello, I have a question about a part",
     payments: "Payment methods",
+    bankTransfer: "Bank transfer",
+    shipping: "Shipping companies",
+    follow: "Follow us",
+    commercialRegistration: "Commercial registration",
+    copy: "Copy",
+    copied: "Copied ✓",
+    checkRegistration: "Check it on the Ministry of Commerce site",
   },
   common: {
     back: "Back",
