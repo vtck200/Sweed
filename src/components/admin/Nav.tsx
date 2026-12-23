@@ -7,6 +7,7 @@ const LINKS = [
   ["/admin/orders", "الطلبات"],
   ["/admin/profits", "الأرباح"],
   ["/admin/products", "المنتجات"],
+  ["/admin/missed-searches", "بحثوا وما لقوا"],
   ["/admin/import", "استيراد Excel"],
   ["/admin/images", "رفع الصور"],
   ["/admin/suppliers", "الموردين"],

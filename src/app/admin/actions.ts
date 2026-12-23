@@ -396,3 +396,11 @@ export async function setItemSupplier(_: State, fd: FormData): Promise<State> {
   revalidatePath(`/admin/orders/${item.orderId}`);
   return { ok: "تم" };
 }
+
+// ---------------- Missed searches ----------------
+
+export async function removeMissedSearch(key: string) {
+  await requireAdmin();
+  await prisma.missedSearch.deleteMany({ where: { key: String(key) } });
+  revalidatePath("/admin/missed-searches");
+}

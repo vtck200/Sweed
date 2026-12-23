@@ -8,6 +8,7 @@ import { VehiclePicker } from "@/components/store/VehiclePicker";
 import { findMake, findModel, vehicleName } from "@/lib/vehicles";
 import { FilterPanel } from "@/components/store/FilterPanel";
 import { Pagination } from "@/components/store/Pagination";
+import { noteMissedSearch } from "@/lib/missed-searches";
 
 export const dynamic = "force-dynamic";
 
@@ -57,6 +58,7 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
     storeCategories(),
     getBrands(),
   ]);
+  if (result.total === 0) await noteMissedSearch(query);
   const currentCat =
     categories.find((c) => c.slug === query.category) ??
     (query.category ? await prisma.category.findUnique({ where: { slug: query.category } }) : null);
