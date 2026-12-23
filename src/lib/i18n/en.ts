@@ -24,6 +24,7 @@ export const en: Dict = {
     resultsFor: "Results for “{q}”",
     allProducts: "All parts",
     count: "{n} parts",
+    corrected: "Nothing matched exactly. Showing results for “{q}”.",
     none: "No parts match your search.",
     noneHint: "Check the part number, try part of it, or search by part name.",
     exactMatch: "Exact part number match",

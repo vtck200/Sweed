@@ -144,6 +144,9 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
             {t(dict.search.count, { n: result.total })}
           </span>
         </div>
+        {result.corrected && (
+          <p className="mb-4 text-sm text-muted">{t(dict.search.corrected, { q: `\u2068${result.corrected}\u2069` })}</p>
+        )}
         {result.items.length === 0 ? (
           <div className="card p-10 text-center">
             <p className="text-lg font-semibold">{query.car && !query.q ? dict.cars.soon : dict.search.none}</p>

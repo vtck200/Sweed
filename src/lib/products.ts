@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "./db";
+import { buildVocabulary, correctSpelling, expandWord, type Vocabulary } from "./search-terms";
 import { normalizeOem, normalizeSearch } from "./text";
 
 export const PAGE_SIZE = 24;
@@ -34,19 +35,50 @@ function escapeLike(s: string) {
   return s.replace(/[\\%_]/g, (c) => `\\${c}`);
 }
 
+/** A product matches a word by the word itself, its other names, or its singular/plural. */
+function wordCondition(word: string): Prisma.ProductWhereInput {
+  const { anywhere, wordStart } = expandWord(word);
+  const texts = [...anywhere, ...wordStart.flatMap((w) => [` ${w}`, ` ال${w}`].map((t) => (w.length <= 3 ? `${t} ` : t)))];
+  return { OR: texts.map((t) => ({ searchText: { contains: escapeLike(t) } })) };
+}
+
+// Kept for a few minutes per server instance: it is only needed when a search finds nothing.
+const VOCABULARY_TTL = 5 * 60_000;
+let vocabularyCache: { at: number; value: Vocabulary } | undefined;
+
+async function catalogVocabulary(): Promise<Vocabulary> {
+  if (vocabularyCache && Date.now() - vocabularyCache.at < VOCABULARY_TTL) return vocabularyCache.value;
+  const rows = await prisma.product.findMany({ where: { active: true }, select: { searchText: true } });
+  vocabularyCache = { at: Date.now(), value: buildVocabulary(rows.map((r) => r.searchText)) };
+  return vocabularyCache.value;
+}
+
+/** Part numbers are never "corrected": a close number is a different part. */
+const looksLikePartNumber = (q: string) => /^[A-Za-z0-9\u0660-\u0669\-\s./]+$/.test(q) && /[0-9\u0660-\u0669]/.test(q);
+
+/** Searches, and when nothing is found tries again with the spelling corrected. */
 export async function searchProducts(params: SearchParams) {
+  const result = await findProducts(params);
+  const q = (params.q || "").trim().slice(0, 100);
+  if (result.total || !q || looksLikePartNumber(q)) return { ...result, corrected: null };
+  const corrected = correctSpelling(q, await catalogVocabulary());
+  if (!corrected) return { ...result, corrected: null };
+  const retry = await findProducts({ ...params, q: corrected });
+  return retry.total ? { ...retry, corrected } : { ...result, corrected: null };
+}
+
+async function findProducts(params: SearchParams) {
   const page = Math.max(1, params.page || 1);
   const q = (params.q || "").trim().slice(0, 100);
   const where: Prisma.ProductWhereInput = { active: true };
   const and: Prisma.ProductWhereInput[] = [];
 
   // Treat the query as a part number only when it looks like one (Latin letters/digits/dashes, has a digit).
-  const looksLikeOem = /^[A-Za-z0-9\u0660-\u0669\-\s./]+$/.test(q) && /[0-9\u0660-\u0669]/.test(q);
-  const oem = looksLikeOem ? normalizeOem(q) : "";
+  const oem = looksLikePartNumber(q) ? normalizeOem(q) : "";
   if (q) {
     const words = normalizeSearch(q).split(" ").filter(Boolean).slice(0, 6);
-    // Every word must appear (name, brand, or part number); the part number may be typed with or without dashes.
-    const wordConds = words.map((w) => ({ searchText: { contains: escapeLike(w) } }));
+    // Every word must appear (name, brand, or part number), as typed or under another name; the part number may be typed with or without dashes.
+    const wordConds = words.map(wordCondition);
     const or: Prisma.ProductWhereInput[] = [{ AND: wordConds }];
     if (oem.length >= 5) or.push({ searchText: { contains: escapeLike(oem.toLowerCase()) } });
     and.push({ OR: or });
