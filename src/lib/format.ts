@@ -33,3 +33,7 @@ export function msSince(d: Date): number {
 export function daysAgo(days: number): Date {
   return new Date(Date.now() - days * 86400000);
 }
+
+export function requestTime(): Date {
+  return new Date();
+}

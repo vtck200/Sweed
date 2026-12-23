@@ -78,6 +78,7 @@ model Product {
   images        ProductImage[]
   fitments      ProductFitment[]
   orderItems    OrderItem[]
+  visitParts    VisitPart[]
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
 
@@ -175,6 +176,7 @@ model Order {
   adminNotes          String?
   items               OrderItem[]
   events              OrderEvent[]
+  visits              Visit[]
   createdAt           DateTime      @default(now())
   updatedAt           DateTime      @updatedAt
 
@@ -247,6 +249,46 @@ model MissedSearch {
   lastAt  DateTime @default(now())
 
   @@index([lastAt])
+}
+
+/// One visit to the store: ends after 30 minutes without activity (see src/lib/visits.ts).
+/// visitorId is a random cookie value. No IP address, name or phone is kept here.
+model Visit {
+  id         String      @id @default(cuid())
+  visitorId  String
+  startedAt  DateTime    @default(now())
+  lastAt     DateTime    @default(now())
+  pages      Int         @default(1)
+  landing    String
+  lastPath   String
+  source     String
+  device     String
+  cartCount  Int         @default(0) // different parts in the cart right now
+  cartAt     DateTime? // first time the cart had something during this visit
+  checkoutAt DateTime?
+  orderedAt  DateTime?
+  orderId    String?
+  order      Order?      @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  parts      VisitPart[]
+
+  @@index([startedAt])
+  @@index([visitorId, lastAt])
+  @@index([orderId])
+}
+
+/// What happened to one part during a visit.
+model VisitPart {
+  visitId   String
+  visit     Visit     @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  views     Int       @default(0)
+  inCart    Boolean   @default(false)
+  cartedAt  DateTime?
+  orderedAt DateTime?
+
+  @@id([visitId, productId])
+  @@index([productId])
 }
 
 model ImportJob {

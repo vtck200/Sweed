@@ -10,6 +10,8 @@ import { CartProvider } from "@/components/store/CartProvider";
 import { CartBadge } from "@/components/store/CartBadge";
 import { MyCarLink } from "@/components/store/MyCar";
 import { MyCarProvider } from "@/components/store/MyCarProvider";
+import { VisitTracker } from "@/components/store/VisitTracker";
+import { WhatsappButton } from "@/components/store/WhatsappButton";
 import { LangSwitch } from "@/components/store/LangSwitch";
 import { HeaderSearch } from "@/components/store/HeaderSearch";
 import { Logo } from "@/components/Logo";
@@ -48,6 +50,7 @@ export default async function StoreLayout({ children, params }: LayoutProps<"/[l
     getMyCar(),
   ]);
   const signedIn = !!(await verifyToken(token, "customer"));
+  const whatsapp = settings.storePhone ? whatsappLink(settings.storePhone, dict.footer.whatsappMessage) : null;
   const year = new Date().getFullYear();
 
   return (
@@ -56,6 +59,7 @@ export default async function StoreLayout({ children, params }: LayoutProps<"/[l
         <DictProvider dict={dict} locale={lang}>
           <MyCarProvider car={myCar}>
           <CartProvider>
+            <VisitTracker />
             <header className="bg-ink text-white">
               <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3">
                 <Link href={`/${lang}`} className="shrink-0" aria-label={dict.brand.name}>
@@ -140,6 +144,7 @@ export default async function StoreLayout({ children, params }: LayoutProps<"/[l
                 © <span className="num">{year}</span> {dict.brand.name}. {dict.footer.rights}
               </div>
             </footer>
+            {whatsapp && <WhatsappButton href={whatsapp} label={dict.footer.whatsappChat} />}
           </CartProvider>
           </MyCarProvider>
         </DictProvider>

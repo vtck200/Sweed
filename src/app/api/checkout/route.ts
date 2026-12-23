@@ -8,6 +8,7 @@ import { createInvoice, moyasarEnabled } from "@/lib/moyasar";
 import { toHalalas } from "@/lib/pricing";
 import { orderCode } from "@/lib/format";
 import { siteUrl } from "@/lib/site";
+import { noteOrder } from "@/lib/visits";
 
 export async function POST(req: Request) {
   if (!(await sameOrigin(req))) return Response.json({ ok: false, error: "generic" }, { status: 403 });
@@ -39,6 +40,7 @@ export async function POST(req: Request) {
   const res = await createOrder({ customerId: customer.id, cart, shipping, paymentMethod: method, locale });
   if (!res.ok) return Response.json({ ok: false, error: res.error }, { status: 409 });
   const order = res.order;
+  noteOrder(order.id, cart.map((c) => c.productId));
   const orderUrl = `${siteUrl(req)}/${locale}/orders/${order.number}`;
 
   if (method === "BANK_TRANSFER") return Response.json({ ok: true, redirect: `/${locale}/orders/${order.number}` });
