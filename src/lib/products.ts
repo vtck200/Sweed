@@ -26,6 +26,10 @@ const productCard = {
   price: true,
   stock: true,
   images: { select: { url: true }, orderBy: { sortOrder: "asc" as const }, take: 1 },
+  fitments: {
+    select: { make: true, model: true, yearFrom: true, yearTo: true },
+    orderBy: [{ make: "asc" as const }, { model: "asc" as const }, { yearFrom: "asc" as const }],
+  },
 } satisfies Prisma.ProductSelect;
 
 export type ProductCardData = Prisma.ProductGetPayload<{ select: typeof productCard }>;

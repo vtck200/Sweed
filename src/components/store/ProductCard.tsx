@@ -4,6 +4,7 @@ import { pick, t } from "@/lib/i18n";
 import { formatSar } from "@/lib/format";
 import { isAvailable } from "@/lib/pricing";
 import type { ProductCardData } from "@/lib/products";
+import { splitPartName } from "@/lib/vehicles";
 
 export function ProductImage({ src, alt, className = "" }: { src?: string | null; alt: string; className?: string }) {
   if (!src) {
@@ -32,6 +33,7 @@ export function ProductCard({
   exact?: boolean;
 }) {
   const name = pick(locale, p.nameAr, p.nameEn);
+  const { part, car } = splitPartName(locale, name, p.fitments);
   const out = !isAvailable(p);
   return (
     <Link
@@ -51,7 +53,13 @@ export function ProductCard({
           <span className="oem max-w-full break-all">{p.oemNumber}</span>
           {p.brand && <span className="shrink-0 font-medium text-ink-2">{p.brand}</span>}
         </div>
-        <h3 className="line-clamp-2 text-sm font-medium leading-snug group-hover:text-signal-dark">{name}</h3>
+        <h3 className="line-clamp-2 text-sm font-medium leading-snug group-hover:text-signal-dark">{part}</h3>
+        {car && (
+          <p className="text-xs font-medium leading-relaxed text-ink-2">
+            {/* Keep "2018 إلى 2020" on one line */}
+            {car.replace(/(\d{4}) إلى (\d{4})/g, "$1\u00a0إلى\u00a0$2")}
+          </p>
+        )}
         <div className="mt-auto flex items-end justify-between pt-1">
           {Number(p.price) > 0 && <span className="text-base font-bold">{formatSar(Number(p.price), locale)}</span>}
           <span className={out ? "rounded-md bg-bad/10 px-2 py-0.5 text-xs font-semibold text-bad" : "text-xs text-ok"}>
