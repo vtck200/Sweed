@@ -1,13 +1,26 @@
 "use client";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { saveMyCar } from "@/app/[lang]/my-car-actions";
+import { cleanCar, myCarHref, myCarLabel, sameCar } from "@/lib/my-car";
 import { COUNTRIES, MAKES, findMake, modelYears, FIRST_YEAR, lastYear } from "@/lib/vehicles";
+import { t } from "@/lib/i18n";
 import { useDict } from "./DictProvider";
+import { useMyCar } from "./MyCarProvider";
 
 type Car = { make: string; model?: string; year?: number };
 
-/** Make → model → year, then the parts that fit. Works as a plain GET form. */
-export function VehiclePicker({ value, tone = "dark" }: { value?: Car; tone?: "dark" | "light" }) {
+/**
+ * Make → model → year, then the parts that fit. Works as a plain GET form.
+ * With "save as my car" ticked it also remembers the car for the next visits.
+ */
+export function VehiclePicker({ value, tone = "dark", onSaved }: { value?: Car; tone?: "dark" | "light"; onSaved?: () => void }) {
   const { dict, locale } = useDict();
+  const router = useRouter();
+  const saved = useMyCar();
+  const [pending, start] = useTransition();
+  // Ticked by default only for the first car or when changing it, so looking up a friend's car keeps yours.
+  const [save, setSave] = useState(!saved || !!onSaved);
   const [make, setMake] = useState(value?.make ?? "");
   const [model, setModel] = useState(value?.model ?? "");
   const [year, setYear] = useState(value?.year ? String(value.year) : "");
@@ -15,8 +28,23 @@ export function VehiclePicker({ value, tone = "dark" }: { value?: Car; tone?: "d
   const md = mk?.models.find((m) => m.slug === model);
   const years = modelYears(md ?? { from: FIRST_YEAR, to: lastYear() });
   const c = dict.cars;
+  const car = cleanCar(make, model, year);
   return (
     <form
+      onSubmit={(e) => {
+        if (!car || !save || sameCar(car, saved)) return; // plain GET form
+        e.preventDefault();
+        const href = myCarHref(locale, car);
+        start(async () => {
+          try {
+            await saveMyCar(car.make, car.model, year);
+            onSaved?.();
+            router.push(href);
+          } catch {
+            window.location.assign(href); // saving failed: still show the parts
+          }
+        });
+      }}
       action={`/${locale}/search`}
       method="get"
       aria-label={c.pickTitle}
@@ -24,7 +52,7 @@ export function VehiclePicker({ value, tone = "dark" }: { value?: Car; tone?: "d
     >
       <div className="flex items-center justify-between">
         <p className="font-semibold">{c.pickTitle}</p>
-        {value && (
+        {value && !onSaved && (
           <a href={`/${locale}/search`} className="text-sm text-signal-dark hover:underline">
             {c.clear}
           </a>
@@ -88,10 +116,19 @@ export function VehiclePicker({ value, tone = "dark" }: { value?: Car; tone?: "d
             </option>
           ))}
         </select>
-        <button type="submit" className="btn-primary px-6">
+        <button type="submit" disabled={pending} className="btn-primary px-6">
           {c.find}
         </button>
       </div>
+      {car &&
+        (sameCar(car, saved) ? (
+          <p className={`text-sm ${tone === "dark" ? "text-white/70" : "text-muted"}`}>{c.isMyCar}</p>
+        ) : (
+          <label className="flex w-fit items-center gap-2 text-sm">
+            <input type="checkbox" checked={save} onChange={(e) => setSave(e.target.checked)} className="h-4 w-4 accent-signal" />
+            {saved ? t(c.replaceMyCar, { car: myCarLabel(locale, saved) }) : c.saveMyCar}
+          </label>
+        ))}
     </form>
   );
 }
