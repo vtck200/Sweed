@@ -62,6 +62,8 @@ export const en: Dict = {
     otherModels: "Models without parts yet",
     partsFor: "{car} parts",
     soon: "No parts for this car yet. They are coming soon.",
+    comingSoon: "Soon",
+    makeSoon: "{car} parts are coming soon",
     soonHint: "Have a part number? Try searching for it.",
     fits: "Fits",
     jp: "Japanese cars",
