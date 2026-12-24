@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getDict, isLocale, t } from "@/lib/i18n";
 import { modelsWithParts } from "@/lib/products";
-import { findMake, type VehicleModel } from "@/lib/vehicles";
+import { findMake, isOpenMake, type VehicleModel } from "@/lib/vehicles";
 import { MakeLogo } from "@/components/store/MakeLogo";
 import { VehiclePicker } from "@/components/store/VehiclePicker";
 
@@ -13,6 +13,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/cars/[make
   if (!isLocale(lang) || !mk) return {};
   return {
     title: t(getDict(lang).cars.partsFor, { car: mk[lang] }),
+    ...(isOpenMake(mk.slug) ? {} : { robots: { index: false } }),
     alternates: { canonical: `/${lang}/cars/${mk.slug}`, languages: { ar: `/ar/cars/${mk.slug}`, en: `/en/cars/${mk.slug}` } },
   };
 }
@@ -22,7 +23,8 @@ export default async function MakePage({ params }: PageProps<"/[lang]/cars/[make
   const mk = findMake(make);
   if (!isLocale(lang) || !mk) notFound();
   const dict = getDict(lang);
-  const stocked = await modelsWithParts(mk.slug);
+  const open = isOpenMake(mk.slug);
+  const stocked = open ? await modelsWithParts(mk.slug) : new Set<string>();
   const withParts = mk.models.filter((m) => stocked.has(m.slug));
   const others = mk.models.filter((m) => !stocked.has(m.slug));
   const grid = (models: VehicleModel[], kind: "parts" | "plain" | "quiet") => (
@@ -57,20 +59,35 @@ export default async function MakePage({ params }: PageProps<"/[lang]/cars/[make
         </span>
         <h1 className="text-2xl font-bold">{t(dict.cars.partsFor, { car: mk[lang] })}</h1>
       </div>
-      <VehiclePicker tone="light" value={{ make: mk.slug }} />
-      <section aria-labelledby="models" className="space-y-3">
-        <h2 id="models" className="text-lg font-bold">
-          {dict.cars.chooseCar}
-        </h2>
-        {withParts.length > 0 ? grid(withParts, "parts") : grid(others, "plain")}
-      </section>
-      {withParts.length > 0 && others.length > 0 && (
-        <section aria-labelledby="other-models" className="space-y-3">
-          <h2 id="other-models" className="text-sm font-medium text-muted">
-            {dict.cars.otherModels}
-          </h2>
-          {grid(others, "quiet")}
-        </section>
+      {withParts.length === 0 && (
+        <div className="card p-6 text-center">
+          <p className="text-lg font-semibold">{t(dict.cars.makeSoon, { car: mk[lang] })}</p>
+          <p className="mt-2 text-sm text-muted">{dict.cars.soonHint}</p>
+          {!open && (
+            <Link href={`/${lang}/cars`} className="btn-primary mt-5">
+              {dict.cars.allMakes}
+            </Link>
+          )}
+        </div>
+      )}
+      {open && (
+        <>
+          <VehiclePicker tone="light" value={{ make: mk.slug }} />
+          <section aria-labelledby="models" className="space-y-3">
+            <h2 id="models" className="text-lg font-bold">
+              {dict.cars.chooseCar}
+            </h2>
+            {withParts.length > 0 ? grid(withParts, "parts") : grid(others, "plain")}
+          </section>
+          {withParts.length > 0 && others.length > 0 && (
+            <section aria-labelledby="other-models" className="space-y-3">
+              <h2 id="other-models" className="text-sm font-medium text-muted">
+                {dict.cars.otherModels}
+              </h2>
+              {grid(others, "quiet")}
+            </section>
+          )}
+        </>
       )}
     </div>
   );

@@ -32,8 +32,11 @@ export const MAKES: VehicleMake[] = RAW_MAKES.map((m) => ({
 }));
 
 export const COUNTRIES: Country[] = ["jp", "us", "kr", "eu"];
+/** Makes customers can shop now. Every other make is shown as "coming soon": add its slug here to open it. */
+export const OPEN_MAKES = ["toyota", "honda", "nissan"];
+export const isOpenMake = (slug: string) => OPEN_MAKES.includes(slug);
 /** Shown first on the home page. */
-export const POPULAR = ["toyota", "honda", "mazda", "nissan", "ford", "dodge", "chevrolet", "gmc", "hyundai", "kia", "lexus", "mercedes-benz"];
+export const POPULAR = ["toyota", "honda", "nissan", "mazda", "ford", "dodge", "chevrolet", "gmc", "hyundai", "kia", "lexus", "mercedes-benz"];
 
 const bySlug = new Map(MAKES.map((m) => [m.slug, m]));
 export const findMake = (s?: string | null) => (s ? bySlug.get(s) : undefined);

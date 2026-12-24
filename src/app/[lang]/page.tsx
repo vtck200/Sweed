@@ -9,6 +9,7 @@ import { getMyCar } from "@/lib/my-car-cookie";
 import { CarSentence } from "@/components/store/CarSentence";
 import { SearchBox } from "@/components/store/SearchBox";
 import { MAKES, POPULAR, findMake } from "@/lib/vehicles";
+import { MakeCard } from "@/components/store/MakeCard";
 import { MakeLogo } from "@/components/store/MakeLogo";
 import { ProductCard, ProductImage } from "@/components/store/ProductCard";
 
@@ -160,14 +161,16 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
         </BandTitle>
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
           {POPULAR.map((s) => findMake(s)!).map((m) => (
-            <Link
+            <MakeCard
               key={m.slug}
-              href={`/${lang}/cars/${m.slug}`}
-              className="flex flex-col items-center gap-3 rounded-xl border border-line bg-white px-2 pb-3 pt-4 text-center font-semibold leading-snug transition-colors hover:border-signal"
+              slug={m.slug}
+              locale={lang}
+              soon={dict.cars.comingSoon}
+              className="flex flex-col items-center gap-3 rounded-xl border border-line bg-white px-2 pb-3 pt-4 text-center font-semibold leading-snug"
             >
               <MakeLogo slug={m.slug} className="h-11 w-full max-w-24 md:h-14 md:max-w-28" />
               {m[lang]}
-            </Link>
+            </MakeCard>
           ))}
         </div>
       </Band>
